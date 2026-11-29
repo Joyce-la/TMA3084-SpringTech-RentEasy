@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:src/providers/fleet_provider.dart';
+import 'package:src/widgets/vehicle_photo.dart';
 
 import '../../mock_data/vehicles.dart';
 
@@ -14,7 +15,7 @@ class AddVehicleScreen extends StatefulWidget {
 class _AddVehicleScreenState extends State<AddVehicleScreen> {
   static const Color navyBlue = Color(0xFF071957);
   static const Color sectionGrey = Color(0xFFF1F1F5);
-  static const Color fieldGrey = Color(0xFFD9D9D9);
+  static const Color fieldGrey = Colors.white;
   static const Color borderGrey = Color(0xFFB8B8BD);
 
   final _formKey = GlobalKey<FormState>();
@@ -36,7 +37,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
   String selectedType = 'Sedan';
   VehicleStatus selectedStatus = VehicleStatus.available;
 
-  // Picked dates
+  String? photoPath;
   DateTime? insuranceExpiry;
   DateTime? roadTaxExpiry;
 
@@ -68,6 +69,24 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                   key: _formKey,
                   child: Column(
                     children: [
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4, bottom: 8),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: const Text(
+                            'Vehicle Photo',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                      VehiclePhotoPicker(
+                        path: photoPath,
+                        onChanged: (p) => setState(() => photoPath = p),
+                      ),
+                      const SizedBox(height: 20),
                       buildVehicleInfoSection(),
                       const SizedBox(height: 20),
                       buildInsuranceSection(),
@@ -190,11 +209,12 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
       title: 'Insurance and Road Tax',
       children: [
         buildLabeled(
-          'Insurance Policy No.',
+          'Insurance Policy No. *',
           TextFormField(
             controller: policyController,
             textCapitalization: TextCapitalization.characters,
             decoration: fieldDecoration('POL-998822'),
+            validator: requiredValidator,
           ),
         ),
 
@@ -221,24 +241,29 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
   }
 
   Widget buildSection({required String title, required List<Widget> children}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: sectionGrey,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(
             title,
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 12),
-          ...children,
-        ],
-      ),
+        ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: sectionGrey,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: children,
+          ),
+        ),
+      ],
     );
   }
 
@@ -326,7 +351,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
       child: Row(
         children: [
           Expanded(
-            flex: 2,
+            flex: 1,
             child: SizedBox(
               height: 52,
               child: ElevatedButton(
@@ -350,7 +375,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
           const SizedBox(width: 12),
 
           Expanded(
-            flex: 4,
+            flex: 1,
             child: SizedBox(
               height: 52,
               child: ElevatedButton(
@@ -379,6 +404,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final vehicle = VehicleData(
+      photoPath: photoPath,
       plateNumber: plateController.text.trim().toUpperCase(),
       name: '${makeController.text.trim()} ${modelController.text.trim()}',
       type: selectedType,
@@ -390,7 +416,6 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
       maintenanceRecords: const [],
     );
 
-    // Send the new vehicle back to FleetScreen
     Navigator.pop(context, vehicle);
   }
 

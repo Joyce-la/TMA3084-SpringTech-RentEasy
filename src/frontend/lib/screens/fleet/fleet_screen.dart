@@ -85,7 +85,9 @@ class _FleetScreenState extends State<FleetScreen> {
                             type: v.type,
                             services: v.services,
                             statusLabel: _statusLabel(v.status),
-                            taxExpiryDays: v.taxExpiryDays,
+                            taxExpiryDays: _daysUntil(v.roadTaxExpiry),
+                            insuranceExpiryDays: _daysUntil(v.insuranceExpiry),
+                            photoPath: v.photoPath,
                             onTap: () => Navigator.push(
                               context,
                               MaterialPageRoute(
@@ -215,16 +217,24 @@ class _FleetScreenState extends State<FleetScreen> {
     );
   }
 
+  // Whole days from today to [date], ignoring the time of day.
+  int _daysUntil(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final target = DateTime(date.year, date.month, date.day);
+    return target.difference(today).inDays;
+  }
+
   String _statusLabel(VehicleStatus status) {
     switch (status) {
       case VehicleStatus.available:
-        return 'AVAILABLE';
+        return 'Available';
       case VehicleStatus.rented:
-        return 'RENTED';
+        return 'Rented';
       case VehicleStatus.maintenance:
-        return 'MAINTENANCE';
+        return 'Maintenance';
       case VehicleStatus.unavailable:
-        return 'UNAVAILABLE';
+        return 'Unavailable';
     }
   }
 }

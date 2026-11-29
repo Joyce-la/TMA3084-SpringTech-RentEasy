@@ -76,6 +76,7 @@ void main() {
 
     expect(provider.vehicles, hasLength(1));
   });
+
   test('VehicleData only reports tax expiry within 30 days', () {
     final soon = VehicleData(
       plateNumber: 'SOON 1',
@@ -91,6 +92,90 @@ void main() {
 
     expect(soon.taxExpiryDays, isNotNull);
     expect(_testVehicle().taxExpiryDays, isNull);
+  });
+
+  test('VehicleData photo is optional', () {
+    expect(_testVehicle().photoPath, isNull);
+
+    final withPhoto = VehicleData(
+      plateNumber: 'PIC 1',
+      name: 'Test',
+      type: 'Sedan',
+      status: VehicleStatus.available,
+      insuranceNumber: '',
+      insuranceCompany: '',
+      insuranceExpiry: DateTime(2030, 1, 1),
+      roadTaxExpiry: DateTime(2030, 1, 1),
+      maintenanceRecords: const [],
+      photoPath: '/tmp/photo.jpg',
+    );
+    expect(withPhoto.photoPath, '/tmp/photo.jpg');
+  });
+
+  testWidgets('Vehicle card shows an insurance warning within 30 days', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: VehicleCard(
+            plate: 'TEST 1',
+            name: 'Test Car',
+            type: 'Sedan',
+            services: 0,
+            statusLabel: 'Available',
+            insuranceExpiryDays: 5,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Insurance expires in 5 days'), findsOneWidget);
+  });
+
+  testWidgets('Vehicle card shows the more urgent of tax and insurance', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: VehicleCard(
+            plate: 'TEST 1',
+            name: 'Test Car',
+            type: 'Sedan',
+            services: 0,
+            statusLabel: 'Available',
+            taxExpiryDays: 20,
+            insuranceExpiryDays: 3,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Insurance expires in 3 days'), findsOneWidget);
+    expect(find.text('Road tax expires in 20 days'), findsNothing);
+  });
+
+  testWidgets('Vehicle card falls back to services when nothing expires soon', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: VehicleCard(
+            plate: 'TEST 1',
+            name: 'Test Car',
+            type: 'Sedan',
+            services: 2,
+            statusLabel: 'Available',
+            taxExpiryDays: 100,
+            insuranceExpiryDays: 200,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('2 services recorded'), findsOneWidget);
   });
 
   testWidgets('Fleet screen searches vehicles', (tester) async {
@@ -216,7 +301,7 @@ void main() {
     expect(find.text('CHANGED 9'), findsNothing);
   });
 
-  testWidgets('Removing a vehicle returns to Fleet without it', (tester) async {
+  testWidgets('Deleting a vehicle returns to Fleet without it', (tester) async {
     await tester.pumpWidget(const RentEasyApp());
     await tester.tap(find.text('Fleet'));
     await tester.pumpAndSettle();
@@ -229,13 +314,13 @@ void main() {
     await tester.tap(find.byType(VehicleCard).first);
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Remove'));
-    await tester.tap(find.text('Remove'));
+    await tester.ensureVisible(find.text('Delete'));
+    await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
         of: find.byType(AlertDialog),
-        matching: find.text('Remove'),
+        matching: find.text('Delete'),
       ),
     );
     await tester.pumpAndSettle();
@@ -244,7 +329,7 @@ void main() {
     expect(provider.vehicles.length, before - 1);
   });
 
-  testWidgets('A rented vehicle cannot be removed', (tester) async {
+  testWidgets('A rented vehicle cannot be deleted', (tester) async {
     await tester.pumpWidget(const RentEasyApp());
     await tester.tap(find.text('Fleet'));
     await tester.pumpAndSettle();
@@ -259,11 +344,11 @@ void main() {
     await tester.tap(find.byType(VehicleCard).first);
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Remove'));
-    await tester.tap(find.text('Remove'));
+    await tester.ensureVisible(find.text('Delete'));
+    await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
 
-    expect(find.text('A rented vehicle cannot be removed.'), findsOneWidget);
+    expect(find.text('A rented vehicle cannot be deleted.'), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
     expect(provider.vehicles.any((v) => v.plateNumber == 'RENT 1'), isTrue);
   });

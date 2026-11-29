@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:src/widgets/vehicle_photo.dart';
 
 class VehicleCard extends StatelessWidget {
   const VehicleCard({
@@ -9,6 +10,8 @@ class VehicleCard extends StatelessWidget {
     required this.services,
     required this.statusLabel,
     this.taxExpiryDays,
+    this.insuranceExpiryDays,
+    this.photoPath,
     this.onTap,
   });
 
@@ -18,120 +21,173 @@ class VehicleCard extends StatelessWidget {
   final int services;
   final String statusLabel;
   final int? taxExpiryDays;
+  final int? insuranceExpiryDays;
+  final String? photoPath;
   final VoidCallback? onTap;
 
-  static const Color cardGrey = Color(0xFFE4E4E8);
-  static const Color linkBlue = Color(0xFF0D3BFF);
+  static const Color _green = Color(0xFF419766);
+  static const Color _blue = Color(0xFF4B83B9);
+  static const Color _orange = Color(0xFFD88935);
+  static const Color _red = Color(0xFFC94F4F);
+  static const Color _grey = Color(0xFF6B6C76);
+
+  String get _statusKey => statusLabel.trim().toLowerCase();
+
+  Color get _statusColor => switch (_statusKey) {
+    'available' => _green,
+    'rented' => _blue,
+    'maintenance' => _orange,
+    _ => _grey,
+  };
+
+  IconData get _statusIcon => switch (_statusKey) {
+    'available' => Icons.check_circle_outline,
+    'rented' => Icons.key_outlined,
+    'maintenance' => Icons.build_outlined,
+    'unavailable' => Icons.block,
+    _ => Icons.info_outline,
+  };
+
+  static String _expiryText(String label, int days) {
+    if (days < 0) return '$label expired';
+    if (days == 0) return '$label expires today';
+    if (days == 1) return '$label expires tomorrow';
+    return '$label expires in $days days';
+  }
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: cardGrey,
-          borderRadius: BorderRadius.circular(14),
-        ),
+    final tax = taxExpiryDays;
+    final insurance = insuranceExpiryDays;
+
+    String? alertLabel;
+    int? alertDays;
+    if (tax != null && tax <= 30) {
+      alertLabel = 'Road tax';
+      alertDays = tax;
+    }
+    if (insurance != null &&
+        insurance <= 30 &&
+        (alertDays == null || insurance < alertDays)) {
+      alertLabel = 'Insurance';
+      alertDays = insurance;
+    }
+
+    final label = alertLabel;
+    final days = alertDays;
+    final showTax = label != null && days != null;
+    final taxUrgent = days != null && days <= 7;
+
+    final infoColor = taxUrgent ? _red : (showTax ? _orange : Colors.black87);
+    final iconColor = taxUrgent
+        ? _red
+        : (showTax ? _orange : Colors.grey.shade600);
+    final infoText = (label != null && days != null)
+        ? _expiryText(label, days)
+        : (services == 0
+              ? 'No services recorded'
+              : '$services service${services > 1 ? 's' : ''} recorded');
+
+    return Card(
+      margin: EdgeInsets.zero,
+      color: Colors.white,
+      elevation: 1,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: Color(0xFFE7E8EC)),
+      ),
+      child: IntrinsicHeight(
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              width: 80,
-              height: 80,
-              margin: const EdgeInsets.only(top: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFFD0D0D4),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(
-                Icons.directions_car,
-                size: 36,
-                color: Colors.grey.shade600,
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Container(
+                width: 5,
+                decoration: BoxDecoration(
+                  color: _statusColor,
+                  borderRadius: BorderRadius.circular(4),
+                ),
               ),
             ),
-            const SizedBox(width: 12),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
+              child: VehiclePhoto(
+                path: photoPath,
+                width: 96,
+                height: 54,
+                enlargeable: true,
+              ),
+            ),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
                               plate,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: linkBlue,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ],
+                          ),
+                          _StatusPill(
+                            label: statusLabel,
+                            color: _statusColor,
+                            icon: _statusIcon,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        '$name · $type',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey.shade800,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                      const SizedBox(height: 3),
+                      Row(
                         children: [
-                          _Pill(
-                            text: statusLabel,
-                            fontSize: 11,
-                            horizontal: 10,
-                            vertical: 3,
+                          Icon(
+                            showTax
+                                ? Icons.event_outlined
+                                : Icons.build_outlined,
+                            size: 14,
+                            color: iconColor,
                           ),
-                          if (taxExpiryDays != null) ...[
-                            const SizedBox(height: 4),
-                            _Pill(
-                              text: 'Tax Exp in $taxExpiryDays days',
-                              fontSize: 9,
-                              horizontal: 6,
-                              vertical: 2,
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              infoText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: infoColor,
+                                fontWeight: showTax ? FontWeight.w600 : null,
+                              ),
                             ),
-                          ],
+                          ),
                         ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _Info(label: 'Type', value: type),
-                        ),
-                        Expanded(
-                          child: _Info(
-                            label: 'Services',
-                            value: '$services Recorded',
-                            valueColor: linkBlue,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ],
@@ -141,62 +197,40 @@ class VehicleCard extends StatelessWidget {
   }
 }
 
-class _Pill extends StatelessWidget {
-  const _Pill({
-    required this.text,
-    required this.fontSize,
-    required this.horizontal,
-    required this.vertical,
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({
+    required this.label,
+    required this.color,
+    required this.icon,
   });
 
-  final String text;
-  final double fontSize;
-  final double horizontal;
-  final double vertical;
+  final String label;
+  final Color color;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: horizontal, vertical: vertical),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: color.withAlpha(31),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Text(text, style: TextStyle(fontSize: fontSize)),
-    );
-  }
-}
-
-class _Info extends StatelessWidget {
-  const _Info({
-    required this.label,
-    required this.value,
-    this.valueColor = Colors.black,
-  });
-
-  final String label;
-  final String value;
-  final Color valueColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 10, color: Colors.black87),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
-            color: valueColor,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

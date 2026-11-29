@@ -18,10 +18,52 @@ class InvoiceScreen extends StatefulWidget {
 }
 
 class _InvoiceScreenState extends State<InvoiceScreen> {
+  final ScrollController _invoiceScrollController = ScrollController();
+
+  bool _showTopFade = false;
+  bool _showBottomFade = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _invoiceScrollController.addListener(_updateInvoiceFade);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _updateInvoiceFade();
+      }
+    });
+  }
+
+  void _updateInvoiceFade() {
+    if (!_invoiceScrollController.hasClients) return;
+
+    final position = _invoiceScrollController.position;
+
+    final showTop = position.pixels > 0.5;
+    final showBottom = position.pixels < position.maxScrollExtent - 0.5;
+
+    if (showTop != _showTopFade || showBottom != _showBottomFade) {
+      setState(() {
+        _showTopFade = showTop;
+        _showBottomFade = showBottom;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _invoiceScrollController.removeListener(_updateInvoiceFade);
+    _invoiceScrollController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final invoiceProvider = context.watch<InvoiceProvider>();
     final visibleInvoices = invoiceProvider.visibleInvoices;
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -49,9 +91,14 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 height: 48,
                 child: TextField(
                   key: const Key('invoice-search'),
+                  style: const TextStyle(fontSize: 13),
                   decoration: InputDecoration(
                     hintText: 'Search customer, plate or invoice no.',
-                    prefixIcon: const Icon(Icons.search),
+                    hintStyle: TextStyle(
+                      fontSize: 13,
+                      color: Colors.grey.shade600,
+                    ),
+                    prefixIcon: const Icon(Icons.search, size: 20),
                     filled: true,
                     fillColor: const Color(0xFFF1F1F5),
                     contentPadding: EdgeInsets.zero,
@@ -89,33 +136,65 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: 16),
             Expanded(
-              child: visibleInvoices.isEmpty
-                  ? const Center(child: Text('No invoices found.'))
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-                      itemCount: visibleInvoices.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        final invoice = visibleInvoices[index];
-                        return InvoiceCard(
-                          key: ValueKey(invoice.invoiceNumber),
-                          invoiceNumber: invoice.invoiceNumber,
-                          customerName: invoice.customerName,
-                          plateNumber: invoice.plateNumber,
-                          date: invoice.date,
-                          paidAmount: invoice.paidAmount,
-                          totalAmount: invoice.totalAmount,
-                          status: invoice.status,
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  InvoiceDetailScreen(invoice: invoice),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+              child: ShaderMask(
+                shaderCallback: (rect) {
+                  final colors = <Color>[];
+                  final stops = <double>[];
+
+                  if (_showTopFade) {
+                    colors.add(Colors.transparent);
+                    stops.add(0.0);
+                    colors.add(Colors.black);
+                    stops.add(0.03);
+                  } else {
+                    colors.add(Colors.black);
+                    stops.add(0.0);
+                  }
+
+                  colors.add(Colors.black);
+                  stops.add(_showBottomFade ? 0.97 : 1.0);
+
+                  if (_showBottomFade) {
+                    colors.add(Colors.transparent);
+                    stops.add(1.0);
+                  }
+
+                  return LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: colors,
+                    stops: stops,
+                  ).createShader(rect);
+                },
+                blendMode: BlendMode.dstIn,
+                child: ListView.separated(
+                  controller: _invoiceScrollController,
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                  itemCount: visibleInvoices.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final invoice = visibleInvoices[index];
+
+                    return InvoiceCard(
+                      key: ValueKey(invoice.invoiceNumber),
+                      invoiceNumber: invoice.invoiceNumber,
+                      customerName: invoice.customerName,
+                      plateNumber: invoice.plateNumber,
+                      date: invoice.date,
+                      paidAmount: invoice.paidAmount,
+                      totalAmount: invoice.totalAmount,
+                      status: invoice.status,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => InvoiceDetailScreen(invoice: invoice),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
             ),
           ],
         ),
@@ -137,6 +216,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
   ) {
     final selected = invoiceProvider.selectedStatus == status;
     final count = invoiceProvider.countFor(status);
+
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: Semantics(
