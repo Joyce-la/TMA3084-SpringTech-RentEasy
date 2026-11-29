@@ -7,6 +7,7 @@ import '../../providers/invoice_provider.dart';
 import '../../providers/deposit_provider.dart';
 import '../../widgets/app_top_bar.dart';
 import '../../widgets/deposit_status_tag.dart';
+import '../../widgets/invoice_status_tag.dart';
 import 'add_payment_screen.dart';
 import 'invoice_pdf_preview_screen.dart';
 
@@ -23,12 +24,6 @@ class InvoiceDetailScreen extends StatelessWidget {
   static const double _labelSize = 13; // grey labels
 
   static const double _valueSize = 13; // values / amounts
-
-  String _statusLabel(InvoiceData invoice) => switch (invoice.status) {
-    InvoicePaymentStatus.unpaid => 'Unpaid',
-    InvoicePaymentStatus.partiallyPaid => 'Partially paid',
-    InvoicePaymentStatus.paid => 'Paid',
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +89,7 @@ class InvoiceDetailScreen extends StatelessWidget {
                               ),
                             ),
                           ),
-                          _invoiceStatus(invoice),
+                          InvoiceStatusTag(status: invoice.status),
                           const SizedBox(width: 8),
                           SizedBox(
                             height: 34,
@@ -179,25 +174,6 @@ class InvoiceDetailScreen extends StatelessWidget {
                                 backgroundColor: Colors.white,
                               ),
                             ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _amountStat(
-                                    'Paid',
-                                    invoice.paidAmount,
-                                  ),
-                                ),
-                                Expanded(
-                                  child: _amountStat(
-                                    'Balance',
-                                    invoice.balance,
-                                    alignEnd: true,
-                                    highlight: invoice.balance > 0,
-                                  ),
-                                ),
-                              ],
-                            ),
                           ],
                         ),
                         details: Column(
@@ -211,6 +187,21 @@ class InvoiceDetailScreen extends StatelessWidget {
                               'Discount',
                               invoice.discount,
                               negative: true,
+                            ),
+                          ],
+                        ),
+                        footer: Row(
+                          children: [
+                            Expanded(
+                              child: _amountStat('Paid', invoice.paidAmount),
+                            ),
+                            Expanded(
+                              child: _amountStat(
+                                'Balance',
+                                invoice.balance,
+                                alignEnd: true,
+                                highlight: invoice.balance > 0,
+                              ),
                             ),
                           ],
                         ),
@@ -286,37 +277,6 @@ class InvoiceDetailScreen extends StatelessWidget {
               ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _invoiceStatus(InvoiceData invoice) {
-    final (Color fg, Color bg) = switch (invoice.status) {
-      InvoicePaymentStatus.unpaid => (
-        const Color(0xFFC62828),
-        const Color(0xFFFDECEA),
-      ),
-      InvoicePaymentStatus.partiallyPaid => (
-        const Color(0xFFB26A00),
-        const Color(0xFFFFF3E0),
-      ),
-      InvoicePaymentStatus.paid => (
-        const Color(0xFF2E7D32),
-        const Color(0xFFE8F5E9),
-      ),
-    };
-
-    return Container(
-      constraints: const BoxConstraints(minHeight: 34),
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Text(
-        _statusLabel(invoice),
-        style: TextStyle(color: fg, fontSize: 13, fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -540,11 +500,13 @@ class _CollapsibleSummaryCard extends StatefulWidget {
   const _CollapsibleSummaryCard({
     required this.header,
     required this.details,
+    required this.footer,
     this.initiallyExpanded = false,
   });
 
-  final Widget header; // 始终显示：Total / 进度条 / Paid / Balance
-  final Widget details; // 可折叠：各项明细
+  final Widget header; // Total + progress bar
+  final Widget details; // collapsible breakdown
+  final Widget footer; // Paid / Balance
   final bool initiallyExpanded;
 
   @override
@@ -606,6 +568,9 @@ class _CollapsibleSummaryCardState extends State<_CollapsibleSummaryCard> {
                 ? Column(children: [const Divider(height: 16), widget.details])
                 : const SizedBox(width: double.infinity),
           ),
+          const Divider(height: 16),
+          widget.footer,
+          const SizedBox(height: 4),
         ],
       ),
     );

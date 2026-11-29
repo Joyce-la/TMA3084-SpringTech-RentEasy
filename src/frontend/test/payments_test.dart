@@ -14,6 +14,7 @@ import 'package:src/widgets/app_top_bar.dart';
 import 'package:src/widgets/deposit_card.dart';
 import 'package:src/widgets/deposit_status_tag.dart';
 import 'package:src/widgets/invoice_card.dart';
+import 'package:src/widgets/invoice_status_tag.dart';
 import 'package:src/providers/invoice_provider.dart';
 import 'package:src/providers/deposit_provider.dart';
 import 'package:src/mock_data/deposits.dart';
@@ -106,12 +107,72 @@ void main() {
     );
 
     expect(find.text('Partially paid'), findsOneWidget);
+    expect(find.byType(InvoiceStatusTag), findsOneWidget);
     expect(find.text('Balance RM 200.00'), findsOneWidget);
     expect(
       tester
           .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
           .value,
       0.6,
+    );
+  });
+
+  testWidgets('InvoiceStatusTag displays each payment status', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              InvoiceStatusTag(
+                key: Key('unpaid-tag'),
+                status: InvoicePaymentStatus.unpaid,
+              ),
+              InvoiceStatusTag(
+                key: Key('partial-tag'),
+                status: InvoicePaymentStatus.partiallyPaid,
+              ),
+              InvoiceStatusTag(
+                key: Key('paid-tag'),
+                status: InvoicePaymentStatus.paid,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Unpaid'), findsOneWidget);
+    expect(find.text('Partially paid'), findsOneWidget);
+    expect(find.text('Paid'), findsOneWidget);
+    final unpaidContainer = tester.widget<Container>(
+      find.descendant(
+        of: find.byKey(const Key('unpaid-tag')),
+        matching: find.byType(Container),
+      ),
+    );
+    final partialContainer = tester.widget<Container>(
+      find.descendant(
+        of: find.byKey(const Key('partial-tag')),
+        matching: find.byType(Container),
+      ),
+    );
+    final paidContainer = tester.widget<Container>(
+      find.descendant(
+        of: find.byKey(const Key('paid-tag')),
+        matching: find.byType(Container),
+      ),
+    );
+    expect(
+      (unpaidContainer.decoration! as BoxDecoration).color,
+      const Color(0xFFFDECEA),
+    );
+    expect(
+      (partialContainer.decoration! as BoxDecoration).color,
+      const Color(0xFFFFF3E0),
+    );
+    expect(
+      (paidContainer.decoration! as BoxDecoration).color,
+      const Color(0xFFE8F5E9),
     );
   });
 
@@ -198,6 +259,7 @@ void main() {
     await tester.tap(find.text('INV-20261110-001'));
     await tester.pumpAndSettle();
     expect(find.byType(InvoiceDetailScreen), findsOneWidget);
+    expect(find.byType(InvoiceStatusTag), findsOneWidget);
     expectClampedScrollWithoutOverscroll(tester);
     expect(find.text('Grace Ling'), findsOneWidget);
     expect(find.text('Sedan (Toyota Vios)'), findsOneWidget);
