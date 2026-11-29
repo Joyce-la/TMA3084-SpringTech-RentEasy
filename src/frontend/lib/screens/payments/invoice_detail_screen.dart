@@ -501,13 +501,11 @@ class _CollapsibleSummaryCard extends StatefulWidget {
     required this.header,
     required this.details,
     required this.footer,
-    this.initiallyExpanded = false,
   });
 
   final Widget header; // Total + progress bar
   final Widget details; // collapsible breakdown
   final Widget footer; // Paid / Balance
-  final bool initiallyExpanded;
 
   @override
   State<_CollapsibleSummaryCard> createState() =>
@@ -515,7 +513,7 @@ class _CollapsibleSummaryCard extends StatefulWidget {
 }
 
 class _CollapsibleSummaryCardState extends State<_CollapsibleSummaryCard> {
-  late bool _expanded = widget.initiallyExpanded;
+  late bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
