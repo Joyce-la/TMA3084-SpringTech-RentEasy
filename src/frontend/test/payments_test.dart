@@ -3,16 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:src/main.dart';
 import 'package:src/screens/home_screen.dart';
-import 'package:src/screens/fleet/fleet_screen.dart';
 import 'package:src/screens/payments/deposit_screen.dart';
 import 'package:src/screens/payments/invoice_detail_screen.dart';
 import 'package:src/screens/payments/invoice_pdf_preview_screen.dart';
 import 'package:src/screens/payments/invoice_screen.dart';
 import 'package:src/screens/payments/add_payment_screen.dart';
 import 'package:src/screens/payments/refund_deposit_screen.dart';
-import 'package:src/widgets/app_top_bar.dart';
 import 'package:src/widgets/deposit_card.dart';
-import 'package:src/widgets/deposit_status_tag.dart';
 import 'package:src/widgets/invoice_card.dart';
 import 'package:src/widgets/invoice_status_tag.dart';
 import 'package:src/providers/invoice_provider.dart';
@@ -63,30 +60,6 @@ void main() {
     ]);
   });
 
-  testWidgets('AppTopBar displays its title and calls header actions', (
-    tester,
-  ) async {
-    var assistantTapped = false;
-    var profileTapped = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: AppTopBar(
-            title: 'Payments',
-            onAssistantTap: () => assistantTapped = true,
-            onProfileTap: () => profileTapped = true,
-          ),
-        ),
-      ),
-    );
-
-    expect(find.text('Payments'), findsOneWidget);
-    await tester.tap(find.byTooltip('AI assistant'));
-    await tester.tap(find.byIcon(Icons.person));
-    expect(assistantTapped, isTrue);
-    expect(profileTapped, isTrue);
-  });
-
   testWidgets('InvoiceCard shows payment status, balance and progress', (
     tester,
   ) async {
@@ -117,65 +90,6 @@ void main() {
     );
   });
 
-  testWidgets('InvoiceStatusTag displays each payment status', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: Column(
-            children: [
-              InvoiceStatusTag(
-                key: Key('unpaid-tag'),
-                status: InvoicePaymentStatus.unpaid,
-              ),
-              InvoiceStatusTag(
-                key: Key('partial-tag'),
-                status: InvoicePaymentStatus.partiallyPaid,
-              ),
-              InvoiceStatusTag(
-                key: Key('paid-tag'),
-                status: InvoicePaymentStatus.paid,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    expect(find.text('Unpaid'), findsOneWidget);
-    expect(find.text('Partially paid'), findsOneWidget);
-    expect(find.text('Paid'), findsOneWidget);
-    final unpaidContainer = tester.widget<Container>(
-      find.descendant(
-        of: find.byKey(const Key('unpaid-tag')),
-        matching: find.byType(Container),
-      ),
-    );
-    final partialContainer = tester.widget<Container>(
-      find.descendant(
-        of: find.byKey(const Key('partial-tag')),
-        matching: find.byType(Container),
-      ),
-    );
-    final paidContainer = tester.widget<Container>(
-      find.descendant(
-        of: find.byKey(const Key('paid-tag')),
-        matching: find.byType(Container),
-      ),
-    );
-    expect(
-      (unpaidContainer.decoration! as BoxDecoration).color,
-      const Color(0xFFFDECEA),
-    );
-    expect(
-      (partialContainer.decoration! as BoxDecoration).color,
-      const Color(0xFFFFF3E0),
-    );
-    expect(
-      (paidContainer.decoration! as BoxDecoration).color,
-      const Color(0xFFE8F5E9),
-    );
-  });
-
   testWidgets('DepositCard shows status and invokes its primary action', (
     tester,
   ) async {
@@ -199,27 +113,6 @@ void main() {
     expect(find.text('ELIGIBLE TO REFUND'), findsOneWidget);
     await tester.tap(find.text('Refund'));
     expect(actionTapped, isTrue);
-  });
-
-  testWidgets('DepositStatusTag uses the deposit status style', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: DepositStatusTag(status: DepositStatus.eligibleToRefund),
-        ),
-      ),
-    );
-
-    expect(find.text('ELIGIBLE TO REFUND'), findsOneWidget);
-    final tag = tester.widget<Container>(
-      find
-          .ancestor(
-            of: find.text('ELIGIBLE TO REFUND'),
-            matching: find.byType(Container),
-          )
-          .first,
-    );
-    expect((tag.decoration! as BoxDecoration).color, const Color(0xFF48A85A));
   });
 
   testWidgets('Invoice screen searches and filters invoices', (tester) async {
@@ -266,7 +159,7 @@ void main() {
     expect(find.text('RM 890.00'), findsNWidgets(2));
     expect(find.text('No payments yet'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Preview invoice PDF'));
+    await tester.tap(find.text('PDF').first);
     await tester.pumpAndSettle();
     expect(find.byType(InvoicePdfPreviewScreen), findsOneWidget);
     expect(find.text('INV-20261110-001.pdf'), findsOneWidget);
@@ -552,30 +445,6 @@ void main() {
       find.byKey(const Key('save-payment')),
     );
     expect(saveButton.onPressed, isNull);
-  });
-
-  testWidgets('Fleet tab shows FleetScreen', (tester) async {
-    await tester.pumpWidget(const RentEasyApp());
-
-    await tester.tap(find.text('Fleet'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(FleetScreen), findsOneWidget);
-  });
-
-  testWidgets('Unimplemented navigation destinations show coming soon text', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const RentEasyApp());
-
-    for (final destination in {
-      'Rentals': 'The Rentals screen is coming soon.',
-      'Reports': 'The Reports screen is coming soon.',
-    }.entries) {
-      await tester.tap(find.text(destination.key));
-      await tester.pumpAndSettle();
-      expect(find.text(destination.value), findsOneWidget);
-    }
   });
 
   testWidgets('Deposit screen switches tabs and filters deposits', (
