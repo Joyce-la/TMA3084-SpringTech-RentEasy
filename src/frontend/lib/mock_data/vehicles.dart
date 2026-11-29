@@ -29,6 +29,7 @@ VehicleData _vehicleFromRecord(Map<String, Object?> vehicle) {
     insuranceExpiry: DateTime.parse(_string(vehicle, 'insuranceExpiryDate')),
     roadTaxExpiry: DateTime.parse(_string(vehicle, 'roadTaxExpiryDate')),
     maintenanceRecords: List.unmodifiable(maintenance),
+    photoPath: vehicle['photoPath'] as String?,
   );
 }
 

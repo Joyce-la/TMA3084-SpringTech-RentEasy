@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:src/providers/fleet_provider.dart';
 import 'package:src/widgets/app_top_bar.dart';
+import 'package:src/widgets/vehicle_photo.dart';
 
 import '../ai_assistant/ai_assistant_screen.dart';
 import 'edit_vehicle_screen.dart';
@@ -13,9 +14,9 @@ class VehicleDetailsScreen extends StatelessWidget {
 
   final VehicleData vehicle;
 
-  static const Color navyBlue = Color(0xFF071957);
   static const Color sectionGrey = Color(0xFFF1F1F5);
-  static const Color maintenanceGrey = Color(0xFFE4E4E8);
+  static const Color _red = Color(0xFFB71C1C);
+  static const Color _orange = Color(0xFFD88935);
 
   @override
   Widget build(BuildContext context) {
@@ -53,13 +54,24 @@ class VehicleDetailsScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 child: Column(
                   children: [
+                    if (current.photoPath != null) ...[
+                      AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: VehiclePhoto(
+                          path: current.photoPath,
+                          radius: 20,
+                          iconSize: 48,
+                          enlargeable: true,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     _section('Vehicle Info', [
                       _row('Plate Number', current.plateNumber),
                       _row('Vehicle Type', current.type),
                       _row('Make', make),
                       _row('Model', model),
-                      _row('Status', _statusText(current.status)),
-                    ]),
+                    ], trailing: _statusPill(current.status)),
                     const SizedBox(height: 16),
                     _section('Insurance and Road Tax', [
                       _row(
@@ -68,14 +80,8 @@ class VehicleDetailsScreen extends StatelessWidget {
                             ? '-'
                             : current.insuranceNumber,
                       ),
-                      _row(
-                        'Insurance Expiry',
-                        _formatDate(current.insuranceExpiry),
-                      ),
-                      _row(
-                        'Road Tax Expiry',
-                        _formatDate(current.roadTaxExpiry),
-                      ),
+                      _expiryRow('Insurance Expiry', current.insuranceExpiry),
+                      _expiryRow('Road Tax Expiry', current.roadTaxExpiry),
                     ]),
                     const SizedBox(height: 16),
                     _buildButtons(context, current),
@@ -91,6 +97,44 @@ class VehicleDetailsScreen extends StatelessWidget {
     );
   }
 
+  Widget _statusPill(VehicleStatus status) {
+    final (color, icon) = switch (status) {
+      VehicleStatus.available => (
+        const Color(0xFF419766),
+        Icons.check_circle_outline,
+      ),
+      VehicleStatus.rented => (const Color(0xFF4B83B9), Icons.key_outlined),
+      VehicleStatus.maintenance => (
+        const Color(0xFFD88935),
+        Icons.build_outlined,
+      ),
+      VehicleStatus.unavailable => (Colors.grey, Icons.block),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withAlpha(31),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 4),
+          Text(
+            _statusText(status),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildButtons(BuildContext context, VehicleData current) {
     return Row(
       children: [
@@ -99,8 +143,8 @@ class VehicleDetailsScreen extends StatelessWidget {
             height: 50,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD9D9DD),
-                foregroundColor: Colors.black,
+                backgroundColor: const Color(0xFF071957),
+                foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -118,18 +162,17 @@ class VehicleDetailsScreen extends StatelessWidget {
         Expanded(
           child: SizedBox(
             height: 50,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFB71C1C),
-                foregroundColor: Colors.white,
-                elevation: 0,
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _red,
+                side: const BorderSide(color: _red, width: 1.5),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
               onPressed: () => _confirmRemove(context, current),
               child: const Text(
-                'Remove',
+                'Delete',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
@@ -155,7 +198,7 @@ class VehicleDetailsScreen extends StatelessWidget {
   Future<void> _confirmRemove(BuildContext context, VehicleData current) async {
     if (current.status == VehicleStatus.rented) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('A rented vehicle cannot be removed.')),
+        const SnackBar(content: Text('A rented vehicle cannot be deleted.')),
       );
       return;
     }
@@ -163,8 +206,11 @@ class VehicleDetailsScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Remove vehicle?'),
-        content: Text('${current.plateNumber} will be removed from the fleet.'),
+        title: const Text('Delete vehicle?'),
+        content: Text(
+          '${current.plateNumber} and its service records will be deleted. '
+          "This can't be undone.",
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -172,47 +218,53 @@ class VehicleDetailsScreen extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Remove'),
+            style: TextButton.styleFrom(foregroundColor: _red),
+            child: const Text('Delete'),
           ),
         ],
       ),
     );
 
     if (confirmed != true || !context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
     context.read<FleetProvider>().removeVehicle(current.plateNumber);
     Navigator.pop(context);
+    messenger.showSnackBar(
+      SnackBar(content: Text('${current.plateNumber} deleted.')),
+    );
   }
 
   Widget _buildMaintenance(VehicleData current) {
     final records = current.maintenanceRecords;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: maintenanceGrey,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Service & Component Maintenance',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _heading('Service & Component Maintenance'),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: sectionGrey,
+            borderRadius: BorderRadius.circular(20),
           ),
-          const SizedBox(height: 12),
-          if (records.isEmpty)
-            Text(
-              'No service records yet.',
-              style: TextStyle(color: Colors.grey.shade700),
-            )
-          else
-            for (var i = 0; i < records.length; i++) ...[
-              if (i > 0) const Divider(height: 24),
-              _maintenanceItem(records[i]),
-            ],
-        ],
-      ),
+          child: records.isEmpty
+              ? Text(
+                  'No service records yet.',
+                  style: TextStyle(color: Colors.grey.shade700),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var i = 0; i < records.length; i++) ...[
+                      if (i > 0) const Divider(height: 24),
+                      _maintenanceItem(records[i]),
+                    ],
+                  ],
+                ),
+        ),
+      ],
     );
   }
 
@@ -247,29 +299,53 @@ class VehicleDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _section(String title, List<Widget> rows) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: sectionGrey,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _heading(String title, {Widget? trailing}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+      child: Row(
         children: [
-          Text(
-            title,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+            ),
           ),
-          const SizedBox(height: 8),
-          ...rows,
+          ?trailing,
         ],
       ),
     );
   }
 
+  Widget _section(String title, List<Widget> rows, {Widget? trailing}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _heading(title, trailing: trailing),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: sectionGrey,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(children: rows),
+        ),
+      ],
+    );
+  }
+
   Widget _row(String label, String value) {
+    return _rowWidget(
+      label,
+      Text(
+        value,
+        textAlign: TextAlign.right,
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+
+  Widget _rowWidget(String label, Widget value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -277,16 +353,52 @@ class VehicleDetailsScreen extends StatelessWidget {
         children: [
           Text(label, style: TextStyle(color: Colors.grey.shade700)),
           const SizedBox(width: 16),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
+          Flexible(child: value),
         ],
       ),
     );
+  }
+
+  // Expiry date, with a coloured reminder when it is within 30 days.
+  Widget _expiryRow(String label, DateTime date) {
+    final days = _daysUntil(date);
+    final color = days <= 7 ? _red : _orange;
+    final reminder = days > 30
+        ? null
+        : days < 0
+        ? 'expired'
+        : days == 0
+        ? 'today'
+        : days == 1
+        ? 'tomorrow'
+        : 'in $days days';
+
+    return _rowWidget(
+      label,
+      Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: _formatDate(date),
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            if (reminder != null)
+              TextSpan(
+                text: ' · $reminder',
+                style: TextStyle(color: color, fontWeight: FontWeight.w600),
+              ),
+          ],
+        ),
+        textAlign: TextAlign.right,
+      ),
+    );
+  }
+
+  static int _daysUntil(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final target = DateTime(date.year, date.month, date.day);
+    return target.difference(today).inDays;
   }
 
   static (String, String) _splitName(String name) {

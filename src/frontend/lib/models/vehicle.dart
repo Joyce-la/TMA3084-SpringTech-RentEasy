@@ -11,8 +11,10 @@ class VehicleData {
     required this.insuranceExpiry,
     required this.roadTaxExpiry,
     required this.maintenanceRecords,
+    this.photoPath,
   });
 
+  final String? photoPath;
   final String plateNumber;
   final String name;
   final String type;
@@ -25,7 +27,6 @@ class VehicleData {
 
   int get services => maintenanceRecords.length;
 
-  /// Days until road tax expires; null when more than 30 days away.
   int? get taxExpiryDays {
     final now = DateTime.now();
     final days = roadTaxExpiry

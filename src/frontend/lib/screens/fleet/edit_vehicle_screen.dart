@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:src/widgets/vehicle_photo.dart';
 
 import '../../mock_data/vehicles.dart';
 
@@ -14,7 +15,7 @@ class EditVehicleScreen extends StatefulWidget {
 class _EditVehicleScreenState extends State<EditVehicleScreen> {
   static const Color navyBlue = Color(0xFF071957);
   static const Color sectionGrey = Color(0xFFF1F1F5);
-  static const Color fieldGrey = Color(0xFFD9D9D9);
+  static const Color fieldGrey = Colors.white;
   static const Color borderGrey = Color(0xFFB8B8BD);
 
   final _formKey = GlobalKey<FormState>();
@@ -31,6 +32,7 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
   late VehicleStatus selectedStatus;
   late DateTime insuranceExpiry;
   late DateTime roadTaxExpiry;
+  String? photoPath;
 
   @override
   void initState() {
@@ -53,7 +55,6 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
       text: formatDate(v.roadTaxExpiry),
     );
 
-    // Make sure the current type is always a valid dropdown value.
     vehicleTypes = [
       'Sedan',
       'Hatchback',
@@ -67,6 +68,7 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
     selectedStatus = v.status;
     insuranceExpiry = v.insuranceExpiry;
     roadTaxExpiry = v.roadTaxExpiry;
+    photoPath = v.photoPath;
   }
 
   @override
@@ -95,6 +97,24 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
                   key: _formKey,
                   child: Column(
                     children: [
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4, bottom: 8),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: const Text(
+                            'Vehicle Photo',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                      VehiclePhotoPicker(
+                        path: photoPath,
+                        onChanged: (p) => setState(() => photoPath = p),
+                      ),
+                      const SizedBox(height: 20),
                       buildVehicleInfoSection(),
                       const SizedBox(height: 20),
                       buildInsuranceSection(),
@@ -208,11 +228,12 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
       title: 'Insurance and Road Tax',
       children: [
         buildLabeled(
-          'Insurance Policy No.',
+          'Insurance Policy No. *',
           TextFormField(
             controller: policyController,
             textCapitalization: TextCapitalization.characters,
             decoration: fieldDecoration('POL-998822'),
+            validator: requiredValidator,
           ),
         ),
         const SizedBox(height: 12),
@@ -239,24 +260,29 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
   }
 
   Widget buildSection({required String title, required List<Widget> children}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: sectionGrey,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(
             title,
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 12),
-          ...children,
-        ],
-      ),
+        ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: sectionGrey,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: children,
+          ),
+        ),
+      ],
     );
   }
 
@@ -300,7 +326,6 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
       onTap: () async {
         final now = DateTime.now();
         final existing = current();
-        // firstDate must not be after initialDate.
         final earliest = DateTime(now.year - 1);
         final picked = await showDatePicker(
           context: context,
@@ -349,7 +374,7 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
       child: Row(
         children: [
           Expanded(
-            flex: 2,
+            flex: 1,
             child: SizedBox(
               height: 52,
               child: ElevatedButton(
@@ -371,7 +396,7 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
           ),
           const SizedBox(width: 12),
           Expanded(
-            flex: 4,
+            flex: 1,
             child: SizedBox(
               height: 52,
               child: ElevatedButton(
@@ -401,7 +426,8 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
 
     final original = widget.vehicle;
     final updated = VehicleData(
-      plateNumber: original.plateNumber, // id, never changes
+      photoPath: photoPath,
+      plateNumber: original.plateNumber,
       name: '${makeController.text.trim()} ${modelController.text.trim()}',
       type: selectedType,
       status: selectedStatus,
