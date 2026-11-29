@@ -12,6 +12,7 @@ import 'package:src/screens/payments/add_payment_screen.dart';
 import 'package:src/screens/payments/refund_deposit_screen.dart';
 import 'package:src/widgets/app_top_bar.dart';
 import 'package:src/widgets/deposit_card.dart';
+import 'package:src/widgets/deposit_status_tag.dart';
 import 'package:src/widgets/invoice_card.dart';
 import 'package:src/providers/invoice_provider.dart';
 import 'package:src/providers/deposit_provider.dart';
@@ -137,6 +138,27 @@ void main() {
     expect(find.text('ELIGIBLE TO REFUND'), findsOneWidget);
     await tester.tap(find.text('Refund'));
     expect(actionTapped, isTrue);
+  });
+
+  testWidgets('DepositStatusTag uses the deposit status style', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: DepositStatusTag(status: DepositStatus.eligibleToRefund),
+        ),
+      ),
+    );
+
+    expect(find.text('ELIGIBLE TO REFUND'), findsOneWidget);
+    final tag = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.text('ELIGIBLE TO REFUND'),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect((tag.decoration! as BoxDecoration).color, const Color(0xFF48A85A));
   });
 
   testWidgets('Invoice screen searches and filters invoices', (tester) async {
@@ -411,6 +433,16 @@ void main() {
       ),
     );
     expect(find.text('3-days CHECKING'), findsOneWidget);
+    final customerLabels = [
+      'Full name',
+      'Car type',
+      'Plate no.',
+      'Pickup → Return',
+    ];
+    final labelOffsets = customerLabels
+        .map((label) => tester.getTopLeft(find.text(label)).dx)
+        .toSet();
+    expect(labelOffsets, hasLength(1));
 
     depositProvider.updateDeposit(
       checkingDeposit.copyWith(
@@ -422,6 +454,21 @@ void main() {
 
     expect(find.text('PARTIALLY REFUNDED'), findsOneWidget);
     expect(find.text('Deducted RM 30.00'), findsOneWidget);
+
+    final paidInvoice = invoiceProvider.invoices.firstWhere(
+      (item) => item.status == InvoicePaymentStatus.paid,
+    );
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: invoiceProvider),
+          ChangeNotifierProvider.value(value: depositProvider),
+        ],
+        child: MaterialApp(home: InvoiceDetailScreen(invoice: paidInvoice)),
+      ),
+    );
+    expect(find.text('Paid in full'), findsNothing);
+    expect(find.text('Add payment'), findsNothing);
   });
 
   testWidgets('Payment above the balance is rejected and not saved', (

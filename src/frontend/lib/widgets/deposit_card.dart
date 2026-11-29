@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/deposit.dart';
+import 'deposit_status_tag.dart';
 
 export '../models/deposit.dart' show DepositStatus;
 
@@ -34,15 +35,6 @@ class DepositCard extends StatelessWidget {
     _ => null,
   };
 
-  Color get _statusColor => switch (status) {
-    DepositStatus.eligibleToRefund => const Color(0xFF48A85A),
-    DepositStatus.checking => const Color(0xFFFFBE69),
-    DepositStatus.pending => const Color(0xFFC9C9CD),
-    DepositStatus.holding => const Color(0xFF98989D),
-    DepositStatus.partiallyRefunded => const Color(0xFFC9C9CD),
-    DepositStatus.refunded => const Color(0xFFC9C9CD),
-  };
-
   @override
   Widget build(BuildContext context) {
     final refundAmount = refundedAmount;
@@ -71,27 +63,7 @@ class DepositCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Flexible(
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 24),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _statusColor,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      status.label,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
+                Flexible(child: DepositStatusTag(status: status)),
               ],
             ),
             const SizedBox(height: 4),
