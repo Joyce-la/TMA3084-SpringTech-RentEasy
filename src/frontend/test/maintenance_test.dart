@@ -5,6 +5,7 @@ import 'package:src/mock_data/database_records.dart';
 import 'package:src/mock_data/maintenance_records.dart';
 import 'package:src/models/maintenance_record.dart';
 import 'package:src/providers/maintenance_provider.dart';
+import 'package:src/screens/maintenance/maintenance_details_screen.dart';
 import 'package:src/screens/maintenance/maintenance_form_screen.dart';
 import 'package:src/screens/maintenance/maintenance_screen.dart';
 import 'package:src/widgets/maintenance_card.dart';
@@ -291,6 +292,7 @@ void main() {
     });
 
     testWidgets('add button opens the maintenance form', (tester) async {
+      _useTallViewport(tester);
       final provider = MaintenanceProvider(initialRecords: const []);
       await tester.pumpWidget(
         _app(provider, const Scaffold(body: MaintenanceScreen())),
@@ -300,6 +302,81 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Add Maintenance'), findsOneWidget);
       expect(find.byKey(const Key('maintenance-category')), findsOneWidget);
+      expect(find.text('Service'), findsOneWidget);
+      expect(find.text('Vehicle and Schedule'), findsOneWidget);
+      expect(find.text('Cost and Service Provider'), findsOneWidget);
+      expect(find.text('Completion'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.text('Add'), findsOneWidget);
+    });
+
+    testWidgets('details uses information panels and preserves edit flow', (
+      tester,
+    ) async {
+      _useTallViewport(tester);
+      final record = _record(id: 25, service: 'Details layout service');
+      final provider = MaintenanceProvider(initialRecords: [record]);
+      await tester.pumpWidget(
+        _app(
+          provider,
+          Scaffold(
+            body: MaintenanceDetailsScreen(maintenanceId: record.maintenanceId),
+          ),
+        ),
+      );
+
+      expect(find.text('Maintenance Information'), findsOneWidget);
+      expect(find.text('Schedule'), findsOneWidget);
+      expect(find.text('Service Details'), findsOneWidget);
+      expect(find.text('Category'), findsOneWidget);
+      expect(find.text('Central Auto'), findsOneWidget);
+      expect(find.text('Mark as done'), findsOneWidget);
+      expect(find.text('Edit'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
+
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Maintenance'), findsOneWidget);
+      expect(find.text('Cost and Service Provider'), findsOneWidget);
+      expect(find.text('Save'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.chevron_left).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Maintenance Details'), findsOneWidget);
+    });
+
+    testWidgets('details delete action confirms and removes the record', (
+      tester,
+    ) async {
+      _useTallViewport(tester);
+      final record = _record(
+        id: 26,
+        service: 'Delete from details',
+        status: MaintenanceRecordStatus.scheduled,
+        startDays: 2,
+        endDays: 4,
+      );
+      final provider = MaintenanceProvider(initialRecords: [record]);
+      await tester.pumpWidget(
+        _app(
+          provider,
+          Scaffold(
+            body: MaintenanceDetailsScreen(maintenanceId: record.maintenanceId),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete this maintenance record?'), findsOneWidget);
+      expect(
+        find.textContaining('will be permanently deleted.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Delete').last);
+      await tester.pumpAndSettle();
+
+      expect(provider.records, isEmpty);
     });
   });
 

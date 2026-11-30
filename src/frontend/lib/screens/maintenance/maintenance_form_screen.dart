@@ -14,8 +14,12 @@ class MaintenanceFormScreen extends StatefulWidget {
 }
 
 class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
+  static const _navy = Color(0xFF071957);
+  static const _error = Color(0xFFB3261E);
+  static const _sectionGrey = Color(0xFFF1F1F5);
+  static const _borderGrey = Color(0xFFB8B8BD);
+
   final _formKey = GlobalKey<FormState>();
-  final _serviceTypeAnchor = GlobalKey();
   final _otherServiceAnchor = GlobalKey();
   final _vehicleAnchor = GlobalKey();
   final _endDateAnchor = GlobalKey();
@@ -57,9 +61,9 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
     _category = record?.category ?? MaintenanceCategory.repair;
     _isCompleted = record?.status == MaintenanceRecordStatus.completed;
     _completionDate = record?.completedDate;
-    final serviceOptions = _serviceOptions(_category);
-    if (record == null || serviceOptions.contains(record.serviceType)) {
-      _selectedServiceType = record?.serviceType ?? serviceOptions.first;
+    final options = _serviceOptions(_category);
+    if (record == null || options.contains(record.serviceType)) {
+      _selectedServiceType = record?.serviceType ?? options.first;
     } else {
       _selectedServiceType = 'Other';
       _serviceController.text = record.serviceType;
@@ -98,316 +102,406 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
               child: Theme(
                 data: Theme.of(context).copyWith(
                   colorScheme: Theme.of(context).colorScheme
-                      .copyWith(error: const Color(0xFFB3261E)),
-                  inputDecorationTheme: Theme.of(context).inputDecorationTheme
-                      .copyWith(
-                        errorStyle: const TextStyle(
-                          color: Color(0xFFB3261E),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        labelStyle: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        floatingLabelStyle: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      .copyWith(error: _error),
                 ),
                 child: Form(
                   key: _formKey,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                    children: [
-                      DropdownButtonFormField<MaintenanceCategory>(
-                        key: const Key('maintenance-category'),
-                        initialValue: _category,
-                        decoration: InputDecoration(
-                          labelText: 'Category *',
-                          suffixIcon: IconButton(
-                            tooltip: 'About this category',
-                            onPressed: _showCategoryHelp,
-                            icon: const Icon(Icons.info_outline),
-                          ),
-                        ),
-                        items: MaintenanceCategory.values
-                            .map(
-                              (category) => DropdownMenuItem(
-                                value: category,
-                                child: Text(category.label),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: Column(
+                      children: [
+                        _section('Service', [
+                          _labeled(
+                            'Category *',
+                            DropdownButtonFormField<MaintenanceCategory>(
+                              key: const Key('maintenance-category'),
+                              initialValue: _category,
+                              decoration: _fieldDecoration().copyWith(
+                                suffixIcon: IconButton(
+                                  tooltip: 'About this category',
+                                  onPressed: _showCategoryHelp,
+                                  icon: const Icon(Icons.info_outline),
+                                ),
                               ),
-                            )
-                            .toList(),
-                        onChanged: (category) {
-                          if (category != null) {
-                            setState(() {
-                              _category = category;
-                              _selectedServiceType = _serviceOptions(category)
-                                  .first;
-                              _serviceController.clear();
-                              _endDateError = null;
-                              _completionDateError = null;
-                            });
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      KeyedSubtree(
-                        key: _serviceTypeAnchor,
-                        child: DropdownButtonFormField<String>(
-                          key: const Key('maintenance-service-type'),
-                          initialValue: _selectedServiceType,
-                          autovalidateMode: AutovalidateMode.onUserInteraction,
-                          decoration: const InputDecoration(
-                            labelText: 'Service type *',
-                          ),
-                          items: _serviceOptions(_category)
-                              .map(
-                                (service) => DropdownMenuItem(
-                                  value: service,
-                                  child: Text(service),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (service) {
-                            if (service != null) {
-                              setState(() => _selectedServiceType = service);
-                            }
-                          },
-                          validator: (value) =>
-                              value == null ? 'Choose a service type' : null,
-                        ),
-                      ),
-                      if (_selectedServiceType == 'Other') ...[
-                        const SizedBox(height: 12),
-                        KeyedSubtree(
-                          key: _otherServiceAnchor,
-                          child: TextFormField(
-                            key: const Key('maintenance-service'),
-                            controller: _serviceController,
-                            autovalidateMode:
-                                AutovalidateMode.onUserInteraction,
-                            onChanged: (_) => setState(() {
-                              _serviceOtherTouched = true;
-                            }),
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            decoration: const InputDecoration(
-                              labelText: 'Describe the service *',
-                            ),
-                            validator: _required,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 12),
-                      KeyedSubtree(
-                        key: _vehicleAnchor,
-                        child: DropdownButtonFormField<int>(
-                          key: const Key('maintenance-vehicle'),
-                          initialValue: _vehicleId,
-                          autovalidateMode: AutovalidateMode.onUserInteraction,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w500,
-                            color: Color(0xFF25262B),
-                          ),
-                          dropdownColor: Colors.white,
-                          menuMaxHeight: 240,
-                          borderRadius: BorderRadius.circular(12),
-                          decoration: const InputDecoration(
-                            labelText: 'Vehicle *',
-                          ),
-                          items: vehicles
-                              .map(
-                                (vehicle) => DropdownMenuItem(
-                                  value: provider.vehicleIdFor(vehicle)!,
-                                  child: Text(
-                                    '${vehicle.plateNumber} · ${vehicle.name}',
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w500,
-                                      color: Color(0xFF25262B),
+                              items: MaintenanceCategory.values
+                                  .map(
+                                    (category) => DropdownMenuItem(
+                                      value: category,
+                                      child: Text(category.label),
                                     ),
-                                  ),
+                                  )
+                                  .toList(),
+                              onChanged: (category) {
+                                if (category == null) return;
+                                setState(() {
+                                  _category = category;
+                                  _selectedServiceType = _serviceOptions(
+                                    category,
+                                  ).first;
+                                  _serviceController.clear();
+                                  _endDateError = null;
+                                  _completionDateError = null;
+                                });
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _labeled(
+                            'Service type *',
+                            DropdownButtonFormField<String>(
+                              key: const Key('maintenance-service-type'),
+                              initialValue: _selectedServiceType,
+                              autovalidateMode:
+                                  AutovalidateMode.onUserInteraction,
+                              decoration: _fieldDecoration(),
+                              items: _serviceOptions(_category)
+                                  .map(
+                                    (service) => DropdownMenuItem(
+                                      value: service,
+                                      child: Text(service),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (service) {
+                                if (service != null) {
+                                  setState(
+                                    () => _selectedServiceType = service,
+                                  );
+                                }
+                              },
+                              validator: (value) => value == null
+                                  ? 'Choose a service type'
+                                  : null,
+                            ),
+                          ),
+                          if (_selectedServiceType == 'Other') ...[
+                            const SizedBox(height: 12),
+                            _labeled(
+                              'Describe the service *',
+                              KeyedSubtree(
+                                key: _otherServiceAnchor,
+                                child: TextFormField(
+                                  key: const Key('maintenance-service'),
+                                  controller: _serviceController,
+                                  autovalidateMode:
+                                      AutovalidateMode.onUserInteraction,
+                                  onChanged: (_) => setState(() {
+                                    _serviceOtherTouched = true;
+                                  }),
+                                  decoration: _fieldDecoration(),
+                                  validator: _required,
                                 ),
-                              )
-                              .toList(),
-                          onChanged: (value) =>
-                              setState(() => _vehicleId = value),
-                          validator: (value) =>
-                              value == null ? 'Select a vehicle' : null,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      _dateField(
-                        fieldKey: const Key('maintenance-start-date-picker'),
-                        label: _isComplianceCategory
-                            ? 'Effective date *'
-                            : 'Start date *',
-                        date: _startDate,
-                        onPicked: (date) => setState(() {
-                          _startDate = date;
-                          _endDateError = _endDateRangeValidationError();
-                          _completionDateError =
-                              _completionDateRangeValidationError();
-                        }),
-                      ),
-                      const SizedBox(height: 12),
-                      _dateField(
-                        anchorKey: _endDateAnchor,
-                        fieldKey: const Key('maintenance-end-date-picker'),
-                        label: _isComplianceCategory
-                            ? 'Expiry date *'
-                            : 'Expected finish date *',
-                        date: _endDate,
-                        errorText: _hasAttemptedSave || _endDate != null
-                            ? _endDateError
-                            : null,
-                        onPicked: (date) => setState(() {
-                          _endDate = date;
-                          _endDateError = _endDateRangeValidationError();
-                        }),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8, bottom: 4),
-                        child: Text(
-                          _statusPreview(),
-                          key: const Key('maintenance-status-preview'),
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF4C5361),
+                              ),
+                            ),
+                          ],
+                        ]),
+                        const SizedBox(height: 20),
+                        _section('Vehicle and Schedule', [
+                          _labeled(
+                            'Vehicle *',
+                            KeyedSubtree(
+                              key: _vehicleAnchor,
+                              child: DropdownButtonFormField<int>(
+                                key: const Key('maintenance-vehicle'),
+                                initialValue: _vehicleId,
+                                autovalidateMode:
+                                    AutovalidateMode.onUserInteraction,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Color(0xFF25262B),
+                                ),
+                                dropdownColor: Colors.white,
+                                menuMaxHeight: 240,
+                                borderRadius: BorderRadius.circular(12),
+                                decoration: _fieldDecoration(),
+                                items: vehicles
+                                    .map(
+                                      (vehicle) => DropdownMenuItem(
+                                        value: provider.vehicleIdFor(vehicle)!,
+                                        child: Text(
+                                          '${vehicle.plateNumber} · ${vehicle.name}',
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (value) =>
+                                    setState(() => _vehicleId = value),
+                                validator: (value) =>
+                                    value == null ? 'Select a vehicle' : null,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      KeyedSubtree(
-                        key: _costAnchor,
-                        child: TextFormField(
-                          key: const Key('maintenance-cost'),
-                          controller: _costController,
-                          autovalidateMode: AutovalidateMode.onUserInteraction,
-                          onChanged: (_) => setState(() {
-                            _costTouched = true;
-                          }),
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w500,
+                          const SizedBox(height: 12),
+                          _dateField(
+                            fieldKey: const Key(
+                              'maintenance-start-date-picker',
+                            ),
+                            label: _isComplianceCategory
+                                ? 'Effective date *'
+                                : 'Start date *',
+                            date: _startDate,
+                            onPicked: (date) => setState(() {
+                              _startDate = date;
+                              _endDateError = _endDateRangeValidationError();
+                              _completionDateError =
+                                  _completionDateRangeValidationError();
+                            }),
                           ),
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
+                          const SizedBox(height: 12),
+                          _dateField(
+                            anchorKey: _endDateAnchor,
+                            fieldKey: const Key('maintenance-end-date-picker'),
+                            label: _isComplianceCategory
+                                ? 'Expiry date *'
+                                : 'Expected finish date *',
+                            date: _endDate,
+                            errorText: _hasAttemptedSave || _endDate != null
+                                ? _endDateError
+                                : null,
+                            onPicked: (date) => setState(() {
+                              _endDate = date;
+                              _endDateError = _endDateRangeValidationError();
+                            }),
                           ),
-                          decoration: const InputDecoration(
-                            labelText: 'Cost (RM) *',
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8, bottom: 4),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                _statusPreview(),
+                                key: const Key('maintenance-status-preview'),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF4C5361),
+                                ),
+                              ),
+                            ),
                           ),
-                          validator: _validCost,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      KeyedSubtree(
-                        key: _workshopAnchor,
-                        child: TextFormField(
-                          key: const Key('maintenance-workshop'),
-                          controller: _workshopController,
-                          autovalidateMode: AutovalidateMode.onUserInteraction,
-                          onChanged: (_) => setState(() {
-                            _workshopTouched = true;
-                          }),
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w500,
+                        ]),
+                        const SizedBox(height: 20),
+                        _section('Cost and Service Provider', [
+                          _labeled(
+                            'Cost (RM) *',
+                            KeyedSubtree(
+                              key: _costAnchor,
+                              child: TextFormField(
+                                key: const Key('maintenance-cost'),
+                                controller: _costController,
+                                autovalidateMode:
+                                    AutovalidateMode.onUserInteraction,
+                                onChanged: (_) => setState(() {
+                                  _costTouched = true;
+                                }),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: _fieldDecoration(),
+                                validator: _validCost,
+                              ),
+                            ),
                           ),
-                          decoration: InputDecoration(
-                            labelText: _isComplianceCategory
+                          const SizedBox(height: 12),
+                          _labeled(
+                            _isComplianceCategory
                                 ? 'Insurer / provider *'
                                 : 'Workshop *',
+                            KeyedSubtree(
+                              key: _workshopAnchor,
+                              child: TextFormField(
+                                key: const Key('maintenance-workshop'),
+                                controller: _workshopController,
+                                autovalidateMode:
+                                    AutovalidateMode.onUserInteraction,
+                                onChanged: (_) => setState(() {
+                                  _workshopTouched = true;
+                                }),
+                                decoration: _fieldDecoration(),
+                                validator: _required,
+                              ),
+                            ),
                           ),
-                          validator: _required,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        key: const Key('maintenance-description'),
-                        controller: _descriptionController,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        minLines: 2,
-                        maxLines: 4,
-                        decoration: const InputDecoration(
-                          labelText: 'Description',
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      SwitchListTile.adaptive(
-                        key: const Key('maintenance-already-completed'),
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Already completed'),
-                        subtitle: Text(
-                          _isComplianceCategory
-                              ? 'Mark this insurance or road tax record as renewed.'
-                              : 'Record work that was completed before adding it.',
-                        ),
-                        value: _isCompleted,
-                        onChanged: (value) => setState(() {
-                          _isCompleted = value;
-                          _completionDateError = null;
-                          if (!value) _completionDate = null;
-                        }),
-                      ),
-                      if (_isCompleted) ...[
-                        _dateField(
-                          anchorKey: _completionDateAnchor,
-                          fieldKey: const Key(
-                            'maintenance-completion-date-picker',
+                          const SizedBox(height: 12),
+                          _labeled(
+                            'Description',
+                            TextFormField(
+                              key: const Key('maintenance-description'),
+                              controller: _descriptionController,
+                              minLines: 2,
+                              maxLines: 4,
+                              decoration: _fieldDecoration(),
+                            ),
                           ),
-                          label: _isComplianceCategory
-                              ? 'Renewed date *'
-                              : 'Completion date *',
-                          date: _completionDate,
-                          errorText: _completionDateError,
-                          onPicked: (date) => setState(() {
-                            _completionDate = date;
-                            _completionDateError =
-                                _completionDateRangeValidationError();
-                          }),
-                        ),
+                        ]),
+                        const SizedBox(height: 20),
+                        _section('Completion', [
+                          SwitchListTile.adaptive(
+                            key: const Key('maintenance-already-completed'),
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text(
+                              'Already completed',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: Text(
+                              _isComplianceCategory
+                                  ? 'Mark this insurance or road tax record as renewed.'
+                                  : 'Record work that was completed before adding it.',
+                            ),
+                            value: _isCompleted,
+                            onChanged: (value) => setState(() {
+                              _isCompleted = value;
+                              _completionDateError = null;
+                              if (!value) _completionDate = null;
+                            }),
+                          ),
+                          if (_isCompleted) ...[
+                            const SizedBox(height: 12),
+                            _dateField(
+                              anchorKey: _completionDateAnchor,
+                              fieldKey: const Key(
+                                'maintenance-completion-date-picker',
+                              ),
+                              label: _isComplianceCategory
+                                  ? 'Renewed date *'
+                                  : 'Completion date *',
+                              date: _completionDate,
+                              errorText: _completionDateError,
+                              onPicked: (date) => setState(() {
+                                _completionDate = date;
+                                _completionDateError =
+                                    _completionDateRangeValidationError();
+                              }),
+                            ),
+                          ],
+                        ]),
                       ],
-                      const SizedBox(height: 24),
-                      FilledButton(
-                        key: const Key('save-maintenance'),
-                        onPressed: _hasAttemptedSave
-                            ? (_allFieldsValid ? _save : null)
-                            : (_hasLiveInputError ? null : _save),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF071957),
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size.fromHeight(48),
-                        ),
-                        child: const Text(
-                          'Save',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
+            _bottomButtons(),
           ],
         ),
       ),
     );
   }
+
+  Widget _section(String title, List<Widget> children) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(left: 4, bottom: 8),
+        child: Text(
+          title,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+        ),
+      ),
+      Material(
+        color: _sectionGrey,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: children,
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _labeled(String label, Widget field) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+      const SizedBox(height: 6),
+      field,
+    ],
+  );
+
+  InputDecoration _fieldDecoration() {
+    OutlineInputBorder border(Color color, [double width = 1.5]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    return InputDecoration(
+      filled: true,
+      fillColor: Colors.white,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      border: border(_borderGrey),
+      enabledBorder: border(_borderGrey),
+      focusedBorder: border(_navy, 2),
+      errorBorder: border(_error),
+      focusedErrorBorder: border(_error, 2),
+      errorStyle: const TextStyle(
+        color: _error,
+        fontSize: 10,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+
+  Widget _bottomButtons() => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+    child: Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: 52,
+            child: ElevatedButton(
+              onPressed: () => Navigator.pop(context),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFD9D9DD),
+                foregroundColor: Colors.black,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: SizedBox(
+            height: 52,
+            child: FilledButton(
+              key: const Key('save-maintenance'),
+              onPressed: _hasAttemptedSave
+                  ? (_allFieldsValid ? _save : null)
+                  : (_hasLiveInputError ? null : _save),
+              style: FilledButton.styleFrom(
+                backgroundColor: _navy,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              child: Text(
+                widget.record == null ? 'Add' : 'Save',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _dateField({
     Key? anchorKey,
@@ -417,15 +511,15 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
     required ValueChanged<DateTime> onPicked,
     String? errorText,
     VoidCallback? onClear,
-  }) {
-    return KeyedSubtree(
-      key: anchorKey,
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
+  }) => KeyedSubtree(
+    key: anchorKey,
+    child: _labeled(
+      label,
+      InputDecorator(
+        decoration: _fieldDecoration().copyWith(
           errorText: errorText,
           suffixIcon: onClear == null
-              ? const Icon(Icons.calendar_month)
+              ? const Icon(Icons.calendar_month, color: Colors.black87)
               : IconButton(
                   tooltip: 'Clear end date',
                   onPressed: onClear,
@@ -445,22 +539,19 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
             if (picked != null) onPicked(picked);
           },
           child: SizedBox(
-            height: 36,
+            height: 24,
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
                 date == null ? 'Choose date' : _formatDate(date),
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w500,
-                ),
+                style: const TextStyle(fontSize: 16),
               ),
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 
   void _save() {
     setState(() {
@@ -565,7 +656,7 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
           _completionDateRangeValidationError() != null);
 
   void _scrollToFirstInvalidField() {
-    final GlobalKey invalidField =
+    final invalidField =
         _selectedServiceType == 'Other' &&
             _serviceController.text.trim().isEmpty
         ? _otherServiceAnchor
@@ -579,8 +670,7 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
         ? _workshopAnchor
         : _completionDateError != null
         ? _completionDateAnchor
-        : _serviceTypeAnchor;
-
+        : _vehicleAnchor;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final fieldContext = invalidField.currentContext;
       if (fieldContext == null) return;
@@ -608,14 +698,12 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
     if (_endDateRangeValidationError() != null) {
       return 'Check the highlighted end date.';
     }
-
     final today = _dateOnly(DateTime.now());
     final start = _dateOnly(_startDate);
     final end = _dateOnly(_endDate!);
     if (_isComplianceCategory) {
       if (today.isAfter(end)) return 'Status will be: Overdue';
-      final daysToExpiry = end.difference(today).inDays;
-      return 'Status will be: Scheduled · Expires in $daysToExpiry days';
+      return 'Status will be: Scheduled · Expires in ${end.difference(today).inDays} days';
     }
     if (today.isAfter(end)) return 'Status will be: Overdue';
     if (today.isBefore(start)) return 'Status will be: Scheduled';
