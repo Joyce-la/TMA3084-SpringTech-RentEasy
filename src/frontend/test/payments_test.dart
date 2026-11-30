@@ -3,16 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:src/main.dart';
 import 'package:src/screens/home_screen.dart';
-import 'package:src/screens/fleet/fleet_screen.dart';
 import 'package:src/screens/payments/deposit_screen.dart';
 import 'package:src/screens/payments/invoice_detail_screen.dart';
 import 'package:src/screens/payments/invoice_pdf_preview_screen.dart';
 import 'package:src/screens/payments/invoice_screen.dart';
 import 'package:src/screens/payments/add_payment_screen.dart';
 import 'package:src/screens/payments/refund_deposit_screen.dart';
-import 'package:src/widgets/app_top_bar.dart';
 import 'package:src/widgets/deposit_card.dart';
 import 'package:src/widgets/invoice_card.dart';
+import 'package:src/widgets/invoice_status_tag.dart';
 import 'package:src/providers/invoice_provider.dart';
 import 'package:src/providers/deposit_provider.dart';
 import 'package:src/mock_data/deposits.dart';
@@ -35,30 +34,30 @@ void main() {
       expect(deposit.invoiceNumber, isNotEmpty);
       expect(deposit.collectedAmount >= 0, isTrue);
     }
-  });
 
-  testWidgets('AppTopBar displays its title and calls header actions', (
-    tester,
-  ) async {
-    var assistantTapped = false;
-    var profileTapped = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: AppTopBar(
-            title: 'Payments',
-            onAssistantTap: () => assistantTapped = true,
-            onProfileTap: () => profileTapped = true,
-          ),
-        ),
-      ),
-    );
-
-    expect(find.text('Payments'), findsOneWidget);
-    await tester.tap(find.byTooltip('AI assistant'));
-    await tester.tap(find.byIcon(Icons.person));
-    expect(assistantTapped, isTrue);
-    expect(profileTapped, isTrue);
+    expect(mockDeposits.map((deposit) => deposit.invoiceNumber), [
+      'INV-20261101-002',
+      'INV-20261105-001',
+      'INV-20261110-001',
+      'INV-20261109-003',
+      'INV-20261028-001',
+    ]);
+    expect(mockDeposits.map((deposit) => deposit.status), [
+      DepositStatus.eligibleToRefund,
+      DepositStatus.checking,
+      DepositStatus.pending,
+      DepositStatus.holding,
+      DepositStatus.partiallyRefunded,
+    ]);
+    expect(mockDeposits.last.collectedAmount, 100);
+    expect(mockDeposits.last.refundedAmount, 60);
+    expect(mockDeposits.map((deposit) => deposit.statusDetail), [
+      'Check ended 7 Nov',
+      'Day 1 of 3 · opens 10 Nov',
+      'Awaiting payment',
+      'Car not returned · due 18 Nov',
+      'Deducted RM 40.00 · damage',
+    ]);
   });
 
   testWidgets('InvoiceCard shows payment status, balance and progress', (
@@ -81,6 +80,7 @@ void main() {
     );
 
     expect(find.text('Partially paid'), findsOneWidget);
+    expect(find.byType(InvoiceStatusTag), findsOneWidget);
     expect(find.text('Balance RM 200.00'), findsOneWidget);
     expect(
       tester
@@ -152,12 +152,14 @@ void main() {
     await tester.tap(find.text('INV-20261110-001'));
     await tester.pumpAndSettle();
     expect(find.byType(InvoiceDetailScreen), findsOneWidget);
+    expect(find.byType(InvoiceStatusTag), findsOneWidget);
+    expectClampedScrollWithoutOverscroll(tester);
     expect(find.text('Grace Ling'), findsOneWidget);
     expect(find.text('Sedan (Toyota Vios)'), findsOneWidget);
     expect(find.text('RM 890.00'), findsNWidgets(2));
     expect(find.text('No payments yet'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Preview invoice PDF'));
+    await tester.tap(find.text('PDF').first);
     await tester.pumpAndSettle();
     expect(find.byType(InvoicePdfPreviewScreen), findsOneWidget);
     expect(find.text('INV-20261110-001.pdf'), findsOneWidget);
@@ -194,6 +196,50 @@ void main() {
     await tester.tap(find.text('Add payment'));
     await tester.pumpAndSettle();
     expect(find.byType(AddPaymentScreen), findsOneWidget);
+    expectClampedScrollWithoutOverscroll(tester);
+    expect(find.text('Record Payment'), findsOneWidget);
+    expect(find.text('Payment Received'), findsOneWidget);
+    expect(find.text('Allocate Payment'), findsOneWidget);
+    expect(find.byTooltip('AI assistant'), findsNothing);
+    expect(find.byTooltip('Profile'), findsNothing);
+
+    final invoiceNumber = tester.widget<Text>(
+      find.text('INV-20261109-003').first,
+    );
+    expect(invoiceNumber.style?.color, Colors.blue);
+    expect(invoiceNumber.style?.fontWeight, FontWeight.w700);
+
+    final rentalField = tester.widget<TextField>(
+      find.byKey(const Key('payment-rental')),
+    );
+    expect(rentalField.controller!.text, isEmpty);
+    expect(rentalField.decoration!.hintText, '0.00');
+    expect(rentalField.decoration!.fillColor, Colors.white);
+
+    final paymentDateField = tester.widget<TextField>(
+      find.byKey(const Key('payment-date')),
+    );
+    expect(paymentDateField.readOnly, isTrue);
+    expect(paymentDateField.decoration!.fillColor, Colors.white);
+    expect(find.byKey(const Key('payment-reference')), findsNothing);
+
+    final bankTransferButton = tester.widget<OutlinedButton>(
+      find.byKey(const Key('payment-method-bank-transfer')),
+    );
+    expect(
+      bankTransferButton.style!.side!.resolve({})?.color,
+      Colors.grey.shade300,
+    );
+    final paymentBankTransfer = find.byKey(
+      const Key('payment-method-bank-transfer'),
+    );
+    await tester.ensureVisible(paymentBankTransfer);
+    await tester.tap(paymentBankTransfer);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('payment-reference')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('payment-method-cash')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('payment-reference')), findsNothing);
 
     await tester.enterText(find.byKey(const Key('payment-total')), '100.00');
     await tester.pumpAndSettle();
@@ -240,6 +286,9 @@ void main() {
       find.byKey(const Key('payment-deposit')),
     );
     expect(depositField.readOnly, isTrue);
+    expect(depositField.controller!.text, isEmpty);
+    expect(depositField.decoration!.hintText, '0.00');
+    expect(depositField.decoration!.fillColor, const Color(0xFFF1F1F5));
   });
 
   testWidgets('Saving deposit updates invoice and deposit statuses', (
@@ -252,6 +301,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add payment'));
     await tester.pumpAndSettle();
+
+    final depositField = tester.widget<TextField>(
+      find.byKey(const Key('payment-deposit')),
+    );
+    expect(depositField.readOnly, isFalse);
+    expect(depositField.controller!.text, isEmpty);
+    expect(depositField.decoration!.hintText, '0.00');
+    expect(depositField.decoration!.fillColor, Colors.white);
 
     await tester.enterText(find.byKey(const Key('payment-total')), '100.00');
     await tester.pumpAndSettle();
@@ -331,6 +388,16 @@ void main() {
       ),
     );
     expect(find.text('3-days CHECKING'), findsOneWidget);
+    final customerLabels = [
+      'Full name',
+      'Car type',
+      'Plate no.',
+      'Pickup → Return',
+    ];
+    final labelOffsets = customerLabels
+        .map((label) => tester.getTopLeft(find.text(label)).dx)
+        .toSet();
+    expect(labelOffsets, hasLength(1));
 
     depositProvider.updateDeposit(
       checkingDeposit.copyWith(
@@ -342,6 +409,21 @@ void main() {
 
     expect(find.text('PARTIALLY REFUNDED'), findsOneWidget);
     expect(find.text('Deducted RM 30.00'), findsOneWidget);
+
+    final paidInvoice = invoiceProvider.invoices.firstWhere(
+      (item) => item.status == InvoicePaymentStatus.paid,
+    );
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: invoiceProvider),
+          ChangeNotifierProvider.value(value: depositProvider),
+        ],
+        child: MaterialApp(home: InvoiceDetailScreen(invoice: paidInvoice)),
+      ),
+    );
+    expect(find.text('Paid in full'), findsNothing);
+    expect(find.text('Add payment'), findsNothing);
   });
 
   testWidgets('Payment above the balance is rejected and not saved', (
@@ -359,12 +441,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Amount exceeds the balance'), findsOneWidget);
-    final saveButton = tester.widget<FilledButton>(
+    final saveButton = tester.widget<ElevatedButton>(
       find.byKey(const Key('save-payment')),
     );
     expect(saveButton.onPressed, isNull);
   });
 
+<<<<<<< HEAD
   testWidgets('Fleet tab shows FleetScreen', (tester) async {
     await tester.pumpWidget(const RentEasyApp());
 
@@ -382,6 +465,8 @@ void main() {
     expect(find.text('The Rentals screen is coming soon.'), findsOneWidget);
   });
 
+=======
+>>>>>>> origin/main
   testWidgets('Deposit screen switches tabs and filters deposits', (
     tester,
   ) async {
@@ -419,9 +504,23 @@ void main() {
     expect(find.byType(RefundDepositScreen), findsOneWidget);
     expect(find.text('Aisha Rahman'), findsOneWidget);
     expect(find.text('ELIGIBLE TO REFUND'), findsOneWidget);
+    expectClampedScrollWithoutOverscroll(tester);
+    expect(find.byTooltip('AI assistant'), findsNothing);
+    expect(find.byTooltip('Profile'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Deposit collected')).dx,
+      tester.getTopLeft(find.text('Status')).dx,
+    );
 
     await tester.tap(find.byKey(const Key('refund-partial')));
     await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('refund-amount')))
+          .decoration!
+          .fillColor,
+      Colors.white,
+    );
     expect(
       tester
           .widget<TextField>(find.byKey(const Key('refund-amount')))
@@ -429,6 +528,23 @@ void main() {
           .text,
       isEmpty,
     );
+    expect(find.byKey(const Key('refund-reference')), findsNothing);
+    final refundBankTransfer = find.text('Bank transfer').last;
+    await tester.ensureVisible(refundBankTransfer);
+    await tester.tap(refundBankTransfer);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('refund-reference')), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('refund-reference')))
+          .decoration!
+          .fillColor,
+      Colors.white,
+    );
+    await tester.tap(find.text('Cash').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('refund-reference')), findsNothing);
+
     await tester.tap(find.byKey(const Key('refund-all')));
     await tester.pumpAndSettle();
     expect(
@@ -482,6 +598,14 @@ void main() {
         ),
       );
       expect(refundAll.onPressed, isNull);
+      expect(
+        refundAll.style!.backgroundColor!.resolve({WidgetState.disabled}),
+        Colors.grey.shade300,
+      );
+      expect(
+        refundAll.style!.foregroundColor!.resolve({WidgetState.disabled}),
+        Colors.grey.shade700,
+      );
 
       await tester.enterText(find.byKey(const Key('refund-amount')), '70.00');
       await tester.enterText(
@@ -502,5 +626,21 @@ void main() {
       expect(deposit.status, DepositStatus.partiallyRefunded);
       expect(deposit.refundedAmount, 70);
     },
+  );
+}
+
+void expectClampedScrollWithoutOverscroll(WidgetTester tester) {
+  final scrollViewFinder = find.byType(SingleChildScrollView).last;
+  final scrollView = tester.widget<SingleChildScrollView>(scrollViewFinder);
+  expect(scrollView.physics, isA<ClampingScrollPhysics>());
+
+  final context = tester.element(scrollViewFinder);
+  expect(
+    ScrollConfiguration.of(context).buildOverscrollIndicator(
+      context,
+      const SizedBox(),
+      ScrollableDetails(direction: AxisDirection.down),
+    ),
+    isA<SizedBox>(),
   );
 }

@@ -21,10 +21,9 @@ void main() {
     );
 
     expect(find.text('QAA 1234'), findsOneWidget);
-    expect(find.text('Toyota Vios 2022'), findsOneWidget);
+    expect(find.text('Toyota Vios 2022 · Sedan'), findsOneWidget);
     expect(find.text('AVAILABLE'), findsOneWidget);
-    expect(find.text('Sedan'), findsOneWidget);
-    expect(find.text('3 Recorded'), findsOneWidget);
+    expect(find.text('3 services recorded'), findsOneWidget);
   });
 
   testWidgets('VehicleCard shows tax warning only when taxExpiryDays is set', (
@@ -42,7 +41,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Tax Exp in 18 days'), findsOneWidget);
+    expect(find.text('Road tax expires in 18 days'), findsOneWidget);
 
     await tester.pumpWidget(
       wrap(
@@ -55,7 +54,7 @@ void main() {
         ),
       ),
     );
-    expect(find.textContaining('Tax Exp'), findsNothing);
+    expect(find.textContaining('Road tax expires'), findsNothing);
   });
 
   testWidgets('VehicleCard calls onTap when tapped', (tester) async {

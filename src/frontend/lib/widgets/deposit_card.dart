@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/deposit.dart';
+import 'deposit_status_tag.dart';
 
 export '../models/deposit.dart' show DepositStatus;
 
@@ -34,133 +35,143 @@ class DepositCard extends StatelessWidget {
     _ => null,
   };
 
-  Color get _statusColor => switch (status) {
-    DepositStatus.eligibleToRefund => const Color(0xFF48A85A),
-    DepositStatus.checking => const Color(0xFFFFBE69),
-    DepositStatus.pending => const Color(0xFFC9C9CD),
-    DepositStatus.holding => const Color(0xFF98989D),
-    DepositStatus.partiallyRefunded => const Color(0xFFC9C9CD),
-    DepositStatus.refunded => const Color(0xFFC9C9CD),
+  Color get accentColor => switch (status) {
+    DepositStatus.eligibleToRefund => const Color(0xFF2E7D32),
+    DepositStatus.checking => const Color(0xFFE08A1E),
+    _ => const Color(0xFF8A8D99),
   };
 
   @override
   Widget build(BuildContext context) {
-    final refundAmount = refundedAmount;
-    final details = refundAmount == null
-        ? statusDetail
-        : 'Refunded RM ${refundAmount.toStringAsFixed(2)} · $statusDetail';
+    final showAction = primaryActionLabel != null && onPrimaryAction != null;
 
     return Card(
       margin: EdgeInsets.zero,
-      color: const Color(0xFFF1F1F5),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      elevation: 1,
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFFE2E5EF)),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    invoiceNumber,
-                    style: const TextStyle(
-                      color: Colors.blue,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                Flexible(
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 24),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _statusColor,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      status.label,
-                      overflow: TextOverflow.ellipsis,
+            Container(width: 6, color: accentColor),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Row 1: invoice no.
+                    Text(
+                      invoiceNumber,
                       style: const TextStyle(
-                        fontSize: 10,
+                        color: Colors.blue,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    customerName,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                Flexible(
-                  child: Text(
-                    ' · $plateNumber',
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Collected RM ${collectedAmount.toStringAsFixed(2)}',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-                  ),
-                ),
-                Flexible(
-                  child: Text(
-                    details,
-                    textAlign: TextAlign.right,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-                  ),
-                ),
-              ],
-            ),
-            if (primaryActionLabel != null && onPrimaryAction != null) ...[
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: OutlinedButton(
-                  onPressed: onPrimaryAction,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: navyBlue,
-                    backgroundColor: status == DepositStatus.eligibleToRefund
-                        ? navyBlue
-                        : Colors.white,
-                    side: const BorderSide(color: navyBlue),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                    const SizedBox(height: 4),
+
+                    // Row 2: customer · plate + status tag
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  customerName,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              Flexible(
+                                child: Text(
+                                  ' · $plateNumber',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        DepositStatusTag(status: status),
+                      ],
                     ),
-                  ),
-                  child: Text(
-                    primaryActionLabel!,
-                    style: TextStyle(
-                      color: status == DepositStatus.eligibleToRefund
-                          ? Colors.white
-                          : navyBlue,
-                      fontWeight: FontWeight.w700,
+                    const SizedBox(height: 8),
+                    Divider(height: 1, color: Colors.grey.shade300),
+                    const SizedBox(height: 10),
+
+                    // Row 3: deposit (left) + note (right)
+                    Row(
+                      children: [
+                        Text(
+                          'Deposit RM ${collectedAmount.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            statusDetail,
+                            textAlign: TextAlign.right,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade700,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+
+                    if (showAction) ...[
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 44,
+                        child: OutlinedButton(
+                          onPressed: onPrimaryAction,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: navyBlue,
+                            backgroundColor:
+                                status == DepositStatus.eligibleToRefund
+                                ? navyBlue
+                                : Colors.white,
+                            side: const BorderSide(color: navyBlue),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: Text(
+                            primaryActionLabel!,
+                            style: TextStyle(
+                              color: status == DepositStatus.eligibleToRefund
+                                  ? Colors.white
+                                  : navyBlue,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-            ],
+            ),
           ],
         ),
       ),
