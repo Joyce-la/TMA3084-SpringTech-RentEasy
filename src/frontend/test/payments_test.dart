@@ -447,26 +447,6 @@ void main() {
     expect(saveButton.onPressed, isNull);
   });
 
-<<<<<<< HEAD
-  testWidgets('Fleet tab shows FleetScreen', (tester) async {
-    await tester.pumpWidget(const RentEasyApp());
-
-    await tester.tap(find.text('Fleet'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(FleetScreen), findsOneWidget);
-  });
-
-  testWidgets('Rentals destination shows coming soon text', (tester) async {
-    await tester.pumpWidget(const RentEasyApp());
-
-    await tester.tap(find.text('Rentals'));
-    await tester.pumpAndSettle();
-    expect(find.text('The Rentals screen is coming soon.'), findsOneWidget);
-  });
-
-=======
->>>>>>> origin/main
   testWidgets('Deposit screen switches tabs and filters deposits', (
     tester,
   ) async {
