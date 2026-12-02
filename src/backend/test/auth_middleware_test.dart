@@ -18,6 +18,10 @@ class _FakeTokenVerifier implements TokenVerifier {
 }
 
 void main() {
+  setUpAll(() {
+    registerFallbackValue(() => const AuthUser('fallback'));
+  });
+
   group('Authentication Middleware', () {
     test('returns 401 when authorization header is missing', () async {
       final context = _MockRequestContext();
@@ -72,7 +76,7 @@ void main() {
         ),
       );
 
-      when(() => context.provide<String>(any())).thenReturn(context);
+      when(() => context.provide<AuthUser>(any())).thenReturn(context);
 
       final middleware = authMiddleware(
         (_) async => Response(),

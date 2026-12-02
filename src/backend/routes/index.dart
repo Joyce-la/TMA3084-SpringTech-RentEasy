@@ -1,9 +1,10 @@
-import 'package:backend/database/database.dart';
+import 'package:backend/database/db_version_checker.dart';
 import 'package:dart_frog/dart_frog.dart';
 
 Future<Response> onRequest(RequestContext context) async {
   try {
-    final version = await DatabaseConnection.testConnection();
+    final checkVersion = context.read<DbVersionChecker>();
+    final version = await checkVersion();
 
     return Response.json(
       body: {
