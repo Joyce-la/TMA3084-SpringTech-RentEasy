@@ -148,14 +148,17 @@ class DepositCard extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: onPrimaryAction,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: navyBlue,
+                    foregroundColor: const Color(0xFF1976D2),
                     backgroundColor: status == DepositStatus.eligibleToRefund
-                        ? navyBlue
+                        ? const Color(0xFF1976D2)
                         : Colors.white,
-                    side: const BorderSide(color: navyBlue),
+                    side: const BorderSide(color: Color(0xFF1976D2)),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
+                    overlayColor: status == DepositStatus.eligibleToRefund
+                        ? Colors.white.withValues(alpha: 0.15)
+                        : const Color(0xFF1976D2).withValues(alpha: 0.10),
                   ),
                   child: Text(
                     primaryActionLabel!,

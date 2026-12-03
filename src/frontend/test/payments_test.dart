@@ -214,6 +214,21 @@ void main() {
     await tester.tap(find.text('PDF'));
     await tester.pumpAndSettle();
     expect(find.byType(InvoicePdfPreviewScreen), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('Invoice PDF')).style?.fontFamily,
+      RentEasyTypography.headingFontFamily,
+    );
+    expect(
+      tester
+          .widget<Text>(find.text('${invoice.invoiceNumber}.pdf'))
+          .style
+          ?.fontFamily,
+      RentEasyTypography.codeFontFamily,
+    );
+    expect(
+      tester.widget<Text>(find.text(invoice.date)).style?.fontFeatures,
+      contains(const FontFeature.tabularFigures()),
+    );
   });
 
   testWidgets('Invoice screens render at a narrow phone width', (tester) async {
@@ -261,6 +276,21 @@ void main() {
 
     expect(find.byType(AddPaymentScreen), findsOneWidget);
     expectClampedScrollWithoutOverscroll(tester);
+    expect(
+      tester.widget<Text>(find.text('Record payment')).style?.fontFamily,
+      RentEasyTypography.headingFontFamily,
+    );
+    expect(
+      tester.widget<Text>(find.text(invoice.invoiceNumber)).style?.fontFamily,
+      RentEasyTypography.codeFontFamily,
+    );
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('payment-total')))
+          .style
+          ?.fontFeatures,
+      contains(const FontFeature.tabularFigures()),
+    );
 
     await tester.enterText(find.byKey(const Key('payment-total')), '100');
     await tester.pumpAndSettle();
@@ -445,6 +475,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(RefundDepositScreen), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text(deposit.invoiceNumber)).style?.fontFamily,
+      RentEasyTypography.codeFontFamily,
+    );
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('refund-amount')))
+          .style
+          ?.fontFeatures,
+      contains(const FontFeature.tabularFigures()),
+    );
     await tester.tap(find.byKey(const Key('confirm-refund')));
     await tester.pumpAndSettle();
 

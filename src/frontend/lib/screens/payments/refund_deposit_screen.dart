@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../../models/deposit.dart';
 import '../../providers/deposit_provider.dart';
+import '../../theme/rent_easy_typography.dart';
+import '../../widgets/deposit_status_tag.dart';
 
 class RefundDepositScreen extends StatefulWidget {
   const RefundDepositScreen({super.key, required this.deposit});
@@ -15,10 +17,11 @@ class RefundDepositScreen extends StatefulWidget {
 }
 
 class _RefundDepositScreenState extends State<RefundDepositScreen> {
-  static const navy = Color(0xFF071957);
-  static const panel = Color(0xFFF1F1F5);
-  static const fieldGrey = Color(0xFFD9D9D9);
-  static const borderGrey = Color(0xFFB8B8BD);
+  static const primary = Color(0xFF004AC6);
+  static const ink = Color(0xFF111827);
+  static const muted = Color(0xFF666C7A);
+  static const outline = Color(0xFFE2E5EB);
+  static const fieldGrey = Color(0xFFF1F3F5);
 
   late final TextEditingController _amountController;
   final _referenceController = TextEditingController();
@@ -72,7 +75,7 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
     );
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF6F7F9),
       body: SafeArea(
         child: Column(
           children: [
@@ -92,31 +95,43 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
                         'Deposit',
                         Column(
                           children: [
-                            _labelValue('Invoice no.', deposit.invoiceNumber),
+                            _labelValue(
+                              'Invoice no.',
+                              deposit.invoiceNumber,
+                              valueStyle: RentEasyTypography.code,
+                            ),
                             _labelValue('Customer', deposit.customerName),
                             _labelValue(
                               'Car Type',
                               deposit.carType.isEmpty
                                   ? deposit.plateNumber
                                   : deposit.carType,
+                              valueStyle: deposit.carType.isEmpty
+                                  ? RentEasyTypography.code
+                                  : null,
                             ),
                             _labelValue(
                               'Deposit collected',
                               _money(deposit.collectedAmount),
+                              valueStyle: RentEasyTypography.tabularNumbers,
                             ),
                             if (deposit.returnedDate != null &&
                                 deposit.returnedDate!.isNotEmpty)
-                              _labelValue('Returned', deposit.returnedDate!),
+                              _labelValue(
+                                'Returned',
+                                deposit.returnedDate!,
+                                valueStyle: RentEasyTypography.tabularNumbers,
+                              ),
                             _labelValueWidget(
                               'Status',
-                              _statusChip(deposit.status),
+                              DepositStatusTag(status: deposit.status),
                             ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 12),
                       _sectionCard(
-                        'Refund Details',
+                        'Refund details',
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -175,6 +190,7 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
                               TextField(
                                 key: const Key('refund-amount'),
                                 controller: _amountController,
+                                style: RentEasyTypography.tabularNumbers,
                                 readOnly: !_partial,
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
@@ -199,9 +215,14 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
                               ),
                               helperText:
                                   'More than 0 and less than or equal to ${_money(deposit.collectedAmount)}',
+                              helperStyle: RentEasyTypography.tabularNumbers,
                             ),
                             const SizedBox(height: 12),
-                            _labelValue('Deduction (auto)', _money(_deduction)),
+                            _labelValue(
+                              'Deduction (auto)',
+                              _money(_deduction),
+                              valueStyle: RentEasyTypography.tabularNumbers,
+                            ),
                             const SizedBox(height: 12),
                             _labeledField(
                               'Refund method *',
@@ -223,6 +244,7 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
                                 TextField(
                                   key: const Key('refund-reference'),
                                   controller: _referenceController,
+                                  style: RentEasyTypography.code,
                                   decoration: _inputDecoration(),
                                 ),
                               ),
@@ -284,21 +306,28 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
         key: key,
         onPressed: enabled ? onTap : null,
         style: OutlinedButton.styleFrom(
-          backgroundColor: selected ? navy : Colors.white,
-          foregroundColor: selected ? Colors.white : navy,
-          disabledBackgroundColor: Colors.grey.shade300,
-          disabledForegroundColor: Colors.grey.shade700,
+          backgroundColor: selected ? primary : Colors.white,
+          foregroundColor: selected ? Colors.white : primary,
+          disabledBackgroundColor: const Color(0xFFECEEF2),
+          disabledForegroundColor: muted,
           side: BorderSide(
-            color: !enabled
-                ? Colors.grey.shade500
-                : (selected ? navy : Colors.grey.shade300),
-            width: enabled ? 1 : 1.5,
+            color: !enabled ? outline : (selected ? primary : outline),
+            width: 1,
           ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(999)),
           ),
         ),
-        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: !enabled
+                ? muted
+                : selected
+                ? Colors.white
+                : primary,
+          ),
+        ),
       ),
     );
   }
@@ -310,44 +339,18 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
       child: OutlinedButton(
         onPressed: () => setState(() => _method = method),
         style: OutlinedButton.styleFrom(
-          backgroundColor: selected ? navy : Colors.white,
-          foregroundColor: selected ? Colors.white : navy,
-          side: BorderSide(color: selected ? navy : Colors.grey.shade300),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+          backgroundColor: selected ? primary : Colors.white,
+          foregroundColor: selected ? Colors.white : primary,
+          side: BorderSide(color: selected ? primary : outline),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(999)),
           ),
         ),
         child: Text(
           method,
-          style: const TextStyle(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(color: selected ? Colors.white : primary),
         ),
-      ),
-    );
-  }
-
-  Widget _statusChip(DepositStatus status) {
-    final label = switch (status) {
-      DepositStatus.eligibleToRefund => 'ELIGIBLE TO REFUND',
-      DepositStatus.checking => '3-DAYS CHECKING',
-      DepositStatus.pending => 'PENDING',
-      DepositStatus.holding => 'HOLDING',
-      DepositStatus.partiallyRefunded => 'PARTIALLY REFUNDED',
-      DepositStatus.refunded => 'REFUNDED',
-    };
-    final color = switch (status) {
-      DepositStatus.eligibleToRefund => const Color(0xFF48A85A),
-      DepositStatus.checking => const Color(0xFFFFBE69),
-      _ => const Color(0xFFC9C9CD),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -362,10 +365,10 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         const SizedBox(width: 4),
-        const Expanded(
+        Expanded(
           child: Text(
-            'Refund Deposit',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            'Refund deposit',
+            style: Theme.of(context).textTheme.headlineLarge,
           ),
         ),
       ],
@@ -382,17 +385,19 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
             height: 52,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD9D9DD),
-                foregroundColor: Colors.black,
+                backgroundColor: Colors.white,
+                foregroundColor: primary,
                 elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: outline),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(999)),
                 ),
+                minimumSize: const Size(48, 48),
               ),
               onPressed: () => Navigator.of(context).pop(),
               child: const Text(
                 'Cancel',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -405,17 +410,18 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
             child: ElevatedButton(
               key: const Key('confirm-refund'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: navy,
+                backgroundColor: primary,
                 foregroundColor: Colors.white,
                 elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(999)),
                 ),
+                minimumSize: const Size(48, 48),
               ),
               onPressed: _canConfirm ? _confirm : null,
               child: const Text(
                 'Confirm refund',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -428,15 +434,17 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
     width: double.infinity,
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: panel,
-      borderRadius: BorderRadius.circular(20),
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: outline),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(color: ink, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 12),
         child,
@@ -444,34 +452,44 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
     ),
   );
 
-  Widget _labeledField(String label, Widget field, {String? helperText}) =>
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-          ),
-          const SizedBox(height: 6),
-          field,
-          if (helperText != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              helperText,
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
-            ),
-          ],
-        ],
-      );
-
-  Widget _labelValue(String label, String value) => _labelValueWidget(
-    label,
-    Text(
-      value,
-      textAlign: TextAlign.right,
-      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-    ),
+  Widget _labeledField(
+    String label,
+    Widget field, {
+    String? helperText,
+    TextStyle? helperStyle,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(color: muted),
+      ),
+      const SizedBox(height: 6),
+      field,
+      if (helperText != null) ...[
+        const SizedBox(height: 4),
+        Text(
+          helperText,
+          style:
+              helperStyle ??
+              Theme.of(context).textTheme.labelSmall?.copyWith(color: muted),
+        ),
+      ],
+    ],
   );
+
+  Widget _labelValue(String label, String value, {TextStyle? valueStyle}) =>
+      _labelValueWidget(
+        label,
+        Text(
+          value,
+          textAlign: TextAlign.right,
+          style:
+              valueStyle?.copyWith(color: ink) ??
+              Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: ink, fontWeight: FontWeight.w600),
+        ),
+      );
 
   Widget _labelValueWidget(String label, Widget value) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
@@ -481,7 +499,8 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF55555E)),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: muted),
           ),
         ),
         const SizedBox(width: 12),
@@ -499,29 +518,29 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
       hintText: hintText,
       errorText: errorText,
       filled: true,
-      hintStyle: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+      hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(color: muted),
       fillColor: fillColor,
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: borderGrey, width: 1.5),
+        borderSide: const BorderSide(color: outline),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: borderGrey, width: 1.5),
+        borderSide: const BorderSide(color: outline),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: navy, width: 2),
+        borderSide: const BorderSide(color: primary, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.red),
+        borderSide: const BorderSide(color: Color(0xFFBA1A1A)),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.red, width: 2),
+        borderSide: const BorderSide(color: Color(0xFFBA1A1A), width: 2),
       ),
     );
   }
