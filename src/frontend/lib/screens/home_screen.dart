@@ -5,6 +5,7 @@ import '../models/vehicle.dart';
 import '../providers/fleet_provider.dart';
 import '../providers/invoice_provider.dart';
 import 'fleet/fleet_screen.dart';
+import 'payments/invoice_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -62,6 +63,7 @@ class HomeScreen extends StatelessWidget {
                         spacing: 16,
                         runSpacing: 16,
                         children: [
+                          // 1. Available Vehicles -> Fleet
                           SizedBox(
                             width: width,
                             child: _SummaryCard(
@@ -79,6 +81,8 @@ class HomeScreen extends StatelessWidget {
                               },
                             ),
                           ),
+
+                          // 2. Today's Pickups -> Rentals (later)
                           SizedBox(
                             width: width,
                             child: const _SummaryCard(
@@ -88,6 +92,8 @@ class HomeScreen extends StatelessWidget {
                               accent: Color(0xFF0D9488),
                             ),
                           ),
+
+                          // 3. Today's Returns -> Rentals (later)
                           SizedBox(
                             width: width,
                             child: const _SummaryCard(
@@ -97,6 +103,8 @@ class HomeScreen extends StatelessWidget {
                               accent: Color(0xFFD97706),
                             ),
                           ),
+
+                          // 4. Overdue Rentals -> Rentals (later)
                           SizedBox(
                             width: width,
                             child: const _SummaryCard(
@@ -116,9 +124,18 @@ class HomeScreen extends StatelessWidget {
                   _sectionTitle('Outstanding Payments'),
                   const SizedBox(height: 16),
 
+                  // 5. Outstanding Payments -> Invoice List
                   _OutstandingPaymentCard(
                     invoiceCount: outstandingInvoices.length,
                     amount: outstandingAmount,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const InvoiceScreen(),
+                        ),
+                      );
+                    },
                   ),
 
                   const SizedBox(height: 30),
@@ -126,6 +143,7 @@ class HomeScreen extends StatelessWidget {
                   _sectionTitle('Insurance Alerts'),
                   const SizedBox(height: 16),
 
+                  // 6. Insurance Alerts -> Fleet
                   const _InsuranceAlertCard(),
                 ],
               ),
@@ -263,71 +281,83 @@ class _SummaryCard extends StatelessWidget {
 class _OutstandingPaymentCard extends StatelessWidget {
   final int invoiceCount;
   final double amount;
+  final VoidCallback onTap;
 
   const _OutstandingPaymentCard({
     required this.invoiceCount,
     required this.amount,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        onTap: onTap,
+        mouseCursor: SystemMouseCursors.click,
         borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: HomeScreen.border),
-      ),
-      child: Wrap(
-        spacing: 40,
-        runSpacing: 20,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        hoverColor: const Color(0xFFEFF2F7),
+        splashColor: const Color(0xFFDCE4EF),
+        child: Ink(
+          width: double.infinity,
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: HomeScreen.border),
+          ),
+          child: Wrap(
+            spacing: 40,
+            runSpacing: 20,
             children: [
-              const Text(
-                'Total Outstanding Amount',
-                style: TextStyle(
-                  color: HomeScreen.muted,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Total Outstanding Amount',
+                    style: TextStyle(
+                      color: HomeScreen.muted,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'RM ${amount.toStringAsFixed(2)}',
+                    style: const TextStyle(
+                      color: HomeScreen.navy,
+                      fontSize: 27,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                'RM ${amount.toStringAsFixed(2)}',
-                style: const TextStyle(
-                  color: HomeScreen.navy,
-                  fontSize: 27,
-                  fontWeight: FontWeight.w700,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Outstanding Invoices',
+                    style: TextStyle(
+                      color: HomeScreen.muted,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    '$invoiceCount',
+                    style: const TextStyle(
+                      color: HomeScreen.navy,
+                      fontSize: 27,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Outstanding Invoices',
-                style: TextStyle(
-                  color: HomeScreen.muted,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                '$invoiceCount',
-                style: const TextStyle(
-                  color: HomeScreen.navy,
-                  fontSize: 27,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -338,25 +368,41 @@ class _InsuranceAlertCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const FleetScreen()),
+          );
+        },
+        mouseCursor: SystemMouseCursors.click,
         borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: HomeScreen.border),
-      ),
-      child: const Row(
-        children: [
-          Icon(Icons.shield_outlined, color: HomeScreen.muted, size: 24),
-          SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              'Insurance expiry information will be displayed here.',
-              style: TextStyle(color: HomeScreen.muted, fontSize: 13),
-            ),
+        hoverColor: const Color(0xFFEFF2F7),
+        splashColor: const Color(0xFFDCE4EF),
+        child: Ink(
+          width: double.infinity,
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: HomeScreen.border),
           ),
-        ],
+          child: const Row(
+            children: [
+              Icon(Icons.shield_outlined, color: HomeScreen.muted, size: 24),
+              SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  'Insurance expiry information will be displayed here.',
+                  style: TextStyle(color: HomeScreen.muted, fontSize: 13),
+                ),
+              ),
+              Icon(Icons.arrow_forward_ios, color: HomeScreen.muted, size: 14),
+            ],
+          ),
+        ),
       ),
     );
   }
