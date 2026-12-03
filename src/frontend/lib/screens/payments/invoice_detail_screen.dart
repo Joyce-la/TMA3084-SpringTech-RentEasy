@@ -5,6 +5,7 @@ import '../../mock_data/invoices.dart';
 import '../../models/deposit.dart';
 import '../../providers/invoice_provider.dart';
 import '../../providers/deposit_provider.dart';
+import '../../theme/rent_easy_theme.dart';
 import '../../widgets/app_top_bar.dart';
 import '../../widgets/deposit_status_tag.dart';
 import '../../widgets/invoice_status_tag.dart';
@@ -18,8 +19,8 @@ class InvoiceDetailScreen extends StatelessWidget {
 
   final InvoiceData invoice;
 
-  static const _navy = Color(0xFF004AC6);
-  static const _panel = Color(0xFFFFFFFF);
+  static const _primary = RentEasyTheme.primary;
+  static const _surface = RentEasyTheme.surface;
 
   static const double _labelSize = 13; // grey labels
 
@@ -41,7 +42,7 @@ class InvoiceDetailScreen extends StatelessWidget {
         : (invoice.paidAmount / invoice.totalAmount).clamp(0.0, 1.0).toDouble();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7F9),
+      backgroundColor: RentEasyTheme.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -83,7 +84,7 @@ class InvoiceDetailScreen extends StatelessWidget {
                             child: Text(
                               invoice.invoiceNumber,
                               style: RentEasyTypography.code.copyWith(
-                                color: _navy,
+                                color: _primary,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -92,27 +93,12 @@ class InvoiceDetailScreen extends StatelessWidget {
                           InvoiceStatusTag(status: invoice.status),
                           const SizedBox(width: 8),
                           SizedBox(
-                            height: 44,
+                            height: 48,
                             child: FilledButton(
                               onPressed: () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) =>
                                       InvoicePdfPreviewScreen(invoice: invoice),
-                                ),
-                              ),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: _navy,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                ),
-                                minimumSize: const Size(48, 44),
-                                textStyle: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(999),
                                 ),
                               ),
                               child: const Text('PDF'),
@@ -161,7 +147,7 @@ class InvoiceDetailScreen extends StatelessWidget {
                                   'Total',
                                   style: TextStyle(
                                     fontSize: _labelSize,
-                                    color: const Color(0xFF666C7A),
+                                    color: RentEasyTheme.muted,
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -175,7 +161,7 @@ class InvoiceDetailScreen extends StatelessWidget {
                                         .copyWith(
                                           fontSize: 24,
                                           fontWeight: FontWeight.w700,
-                                          color: _navy,
+                                          color: _primary,
                                         ),
                                   ),
                                 ),
@@ -187,8 +173,8 @@ class InvoiceDetailScreen extends StatelessWidget {
                               child: LinearProgressIndicator(
                                 value: progress,
                                 minHeight: 8,
-                                color: _navy,
-                                backgroundColor: const Color(0xFFECEEF2),
+                                color: _primary,
+                                backgroundColor: RentEasyTheme.neutralContainer,
                               ),
                             ),
                           ],
@@ -241,7 +227,7 @@ class InvoiceDetailScreen extends StatelessWidget {
                                     'No payments yet',
                                     style: TextStyle(
                                       fontSize: _labelSize,
-                                      color: const Color(0xFF666C7A),
+                                      color: RentEasyTheme.muted,
                                     ),
                                   ),
                                 ),
@@ -282,12 +268,6 @@ class InvoiceDetailScreen extends StatelessWidget {
                         builder: (_) => AddPaymentScreen(invoice: invoice),
                       ),
                     ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _navy,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
                     child: const Text(
                       'Add payment',
                       style: TextStyle(
@@ -313,7 +293,7 @@ class InvoiceDetailScreen extends StatelessWidget {
           _labelValue(
             'Amount',
             _money(invoice.deposit),
-            valueStyle: RentEasyTypography.tabularNumbers.copyWith(
+            valueStyle: RentEasyTypography.heroAmount.copyWith(
               fontSize: _valueSize,
               fontWeight: FontWeight.bold,
             ),
@@ -331,7 +311,7 @@ class InvoiceDetailScreen extends StatelessWidget {
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: _labelSize,
-                color: const Color(0xFF666C7A),
+                color: RentEasyTheme.muted,
               ),
             ),
           ),
@@ -362,7 +342,7 @@ class InvoiceDetailScreen extends StatelessWidget {
                   payment.description,
                   style: TextStyle(
                     fontSize: _labelSize,
-                    color: const Color(0xFF666C7A),
+                    color: RentEasyTheme.muted,
                   ),
                 ),
               ],
@@ -410,7 +390,7 @@ class InvoiceDetailScreen extends StatelessWidget {
                     label,
                     style: TextStyle(
                       fontSize: _labelSize,
-                      color: Colors.grey.shade700,
+                      color: RentEasyTheme.muted,
                     ),
                   ),
                 ),
@@ -430,14 +410,14 @@ class InvoiceDetailScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFFECEEF2),
+        color: RentEasyTheme.neutralContainer,
         borderRadius: BorderRadius.circular(999),
       ),
       child: const Text(
         'No deposit record',
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          color: Color(0xFF374151),
+          color: RentEasyTheme.neutralInk,
           fontSize: 11,
           fontWeight: FontWeight.w600,
         ),
@@ -460,17 +440,17 @@ class InvoiceDetailScreen extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: _labelSize,
-                  color: const Color(0xFF666C7A),
+                  color: RentEasyTheme.muted,
                 ),
               ),
             ),
           ),
           Text(
             amountText,
-            style: RentEasyTypography.tabularNumbers.copyWith(
+            style: RentEasyTypography.heroAmount.copyWith(
               fontSize: _valueSize,
               fontWeight: FontWeight.bold,
-              color: isZero ? const Color(0xFF9CA3AF) : const Color(0xFF111827),
+              color: isZero ? RentEasyTheme.muted : RentEasyTheme.ink,
             ),
           ),
         ],
@@ -493,16 +473,16 @@ class InvoiceDetailScreen extends StatelessWidget {
           label,
           style: const TextStyle(
             fontSize: _labelSize,
-            color: Color(0xFF666C7A),
+            color: RentEasyTheme.muted,
           ),
         ),
         const SizedBox(height: 2),
         Text(
           _money(amount),
-          style: RentEasyTypography.tabularNumbers.copyWith(
+          style: RentEasyTypography.heroAmount.copyWith(
             fontSize: _valueSize,
             fontWeight: FontWeight.bold,
-            color: highlight ? const Color(0xFF991B1B) : _navy,
+            color: highlight ? RentEasyTheme.error : _primary,
           ),
         ),
       ],
@@ -512,16 +492,16 @@ class InvoiceDetailScreen extends StatelessWidget {
   Widget _sectionTitle(BuildContext context, String title) => Text(
     title,
     style: Theme.of(context).textTheme.titleLarge
-        ?.copyWith(fontWeight: FontWeight.w700, color: const Color(0xFF111827)),
+        ?.copyWith(fontWeight: FontWeight.w700, color: RentEasyTheme.ink),
   );
 
   Widget _panelCard({required Widget child}) => Container(
     width: double.infinity,
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     decoration: BoxDecoration(
-      color: _panel,
+      color: _surface,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFE2E5EB)),
+      border: Border.all(color: RentEasyTheme.outline),
     ),
     child: child,
   );
@@ -555,15 +535,15 @@ class _CollapsibleSummaryCardState extends State<_CollapsibleSummaryCard> {
 
   @override
   Widget build(BuildContext context) {
-    const navy = InvoiceDetailScreen._navy;
+    const primary = InvoiceDetailScreen._primary;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: InvoiceDetailScreen._panel,
+        color: InvoiceDetailScreen._surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E5EB)),
+        border: Border.all(color: RentEasyTheme.outline),
       ),
       child: Column(
         children: [
@@ -581,7 +561,7 @@ class _CollapsibleSummaryCardState extends State<_CollapsibleSummaryCard> {
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
-                      color: navy,
+                      color: primary,
                     ),
                   ),
                   AnimatedRotation(
@@ -590,7 +570,7 @@ class _CollapsibleSummaryCardState extends State<_CollapsibleSummaryCard> {
                     child: const Icon(
                       Icons.keyboard_arrow_down,
                       size: 20,
-                      color: navy,
+                      color: primary,
                     ),
                   ),
                 ],

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/invoice.dart';
+import '../theme/rent_easy_theme.dart';
 import '../theme/rent_easy_typography.dart';
 import 'invoice_status_tag.dart';
 
@@ -19,9 +20,6 @@ class InvoiceCard extends StatelessWidget {
     this.vehicleDescription,
     this.onTap,
   });
-
-  static const Color _ink = Color(0xFF111827);
-  static const Color _muted = Color(0xFF666C7A);
 
   final String invoiceNumber;
   final String customerName;
@@ -54,11 +52,11 @@ class InvoiceCard extends StatelessWidget {
         child: Card(
           margin: EdgeInsets.zero,
           elevation: 0,
-          color: const Color(0xFFFFFFFF),
+          color: RentEasyTheme.surface,
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: Color(0xFFE2E5EB)),
+            side: const BorderSide(color: RentEasyTheme.outline),
           ),
           child: InkWell(
             onTap: onTap,
@@ -76,7 +74,7 @@ class InvoiceCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: RentEasyTypography.code.copyWith(
-                            color: const Color(0xFF1976D2),
+                            color: RentEasyTheme.primary,
                             fontSize: 13,
                           ),
                         ),
@@ -85,7 +83,7 @@ class InvoiceCard extends StatelessWidget {
                       Text(
                         date,
                         style: RentEasyTypography.tabularNumbers.copyWith(
-                          color: _muted,
+                          color: RentEasyTheme.muted,
                           fontSize: 13,
                         ),
                       ),
@@ -103,7 +101,7 @@ class InvoiceCard extends StatelessWidget {
                               TextSpan(
                                 text: customerName,
                                 style: textTheme.titleMedium?.copyWith(
-                                  color: _ink,
+                                  color: RentEasyTheme.ink,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -111,7 +109,7 @@ class InvoiceCard extends StatelessWidget {
                                 text: ' · $plateNumber',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.grey.shade700,
+                                  color: RentEasyTheme.neutralInk,
                                 ),
                               ),
                             ],
@@ -125,7 +123,7 @@ class InvoiceCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Divider(height: 1, color: Colors.grey.shade300),
+                  Divider(height: 1, color: RentEasyTheme.outline),
                   const SizedBox(height: 10),
 
                   // Row 3: total (left) + balance (right)
@@ -138,13 +136,13 @@ class InvoiceCard extends StatelessWidget {
                               TextSpan(
                                 text: 'Total ',
                                 style: textTheme.bodySmall?.copyWith(
-                                  color: _muted,
+                                  color: RentEasyTheme.muted,
                                 ),
                               ),
                               TextSpan(
                                 text: _money(totalAmount),
                                 style: RentEasyTypography.heroAmount.copyWith(
-                                  color: _ink,
+                                  color: RentEasyTheme.ink,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w500, // 原来是 w700
                                 ),
@@ -162,15 +160,15 @@ class InvoiceCard extends StatelessWidget {
                             TextSpan(
                               text: 'Balance ',
                               style: textTheme.bodySmall?.copyWith(
-                                color: _muted,
+                                color: RentEasyTheme.muted,
                               ),
                             ),
                             TextSpan(
                               text: _money(_balance),
                               style: RentEasyTypography.heroAmount.copyWith(
                                 color: _balance > 0
-                                    ? const Color(0xFFBA1A1A)
-                                    : _muted,
+                                    ? RentEasyTheme.error
+                                    : RentEasyTheme.muted,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
                               ),

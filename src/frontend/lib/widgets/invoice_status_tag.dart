@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/invoice.dart';
+import '../theme/rent_easy_theme.dart';
 
 class InvoiceStatusTag extends StatelessWidget {
   const InvoiceStatusTag({
@@ -15,18 +16,18 @@ class InvoiceStatusTag extends StatelessWidget {
   (String, Color, Color) get _appearance => switch (status) {
     InvoicePaymentStatus.unpaid => (
       'Unpaid',
-      const Color(0xFF991B1B),
-      const Color(0xFFFEE2E2),
+      RentEasyTheme.onErrorContainer,
+      RentEasyTheme.errorContainer,
     ),
     InvoicePaymentStatus.partiallyPaid => (
       compact ? 'Partial' : 'Partially paid',
-      const Color(0xFF1E40AF),
-      const Color(0xFFDBEAFE),
+      RentEasyTheme.onInfoContainer,
+      RentEasyTheme.infoContainer,
     ),
     InvoicePaymentStatus.paid => (
       'Paid',
-      const Color(0xFF166534),
-      const Color(0xFFDCFCE7),
+      RentEasyTheme.onSuccessContainer,
+      RentEasyTheme.successContainer,
     ),
   };
 
@@ -44,7 +45,7 @@ class InvoiceStatusTag extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
           color: foregroundColor,
           fontSize: compact ? 10 : 12,
           fontWeight: FontWeight.w600,

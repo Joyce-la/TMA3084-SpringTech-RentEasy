@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/rent_easy_theme.dart';
+
 class StatusFilterChip extends StatelessWidget {
   const StatusFilterChip({
     super.key,
@@ -17,7 +19,7 @@ class StatusFilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labelStyle = Theme.of(context).textTheme.labelMedium?.copyWith(
-      color: selected ? Colors.white : const Color(0xFF495C95),
+      color: selected ? RentEasyTheme.onPrimary : RentEasyTheme.muted,
       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
     );
 
@@ -29,8 +31,8 @@ class StatusFilterChip extends StatelessWidget {
         showCheckmark: false,
         onSelected: (_) => onSelected(),
         labelStyle: labelStyle,
-        backgroundColor: const Color(0xFFECEEF2),
-        selectedColor: const Color(0xFF2563EB),
+        backgroundColor: RentEasyTheme.neutralContainer,
+        selectedColor: RentEasyTheme.primary,
         side: BorderSide.none,
         shape: const StadiumBorder(),
         padding: const EdgeInsets.symmetric(horizontal: 4),

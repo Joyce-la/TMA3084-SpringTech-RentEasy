@@ -11,7 +11,7 @@ FleetPay is a calm, precise, and trustworthy mobile invoicing and fleet payment 
 
 The palette pairs a crisp Cobalt Blue primary accent with a cool, neutral off-white canvas (`#F6F7F9`) and pure white cards (`#FFFFFF`). Status colors use soft pastel containers with high-contrast foreground text so invoice states (`Paid`, `Partial`, `Pending`, `Unpaid`) scan at a glance without visual noise. A deep charcoal (`#18181B`) is reserved for the floating bottom navigation dock.
 
-- **Primary (`#004AC6` / `#2563EB`):** Used for active filter pills, primary CTAs (`Add payment`, `Share`), and the floating `+` action button.
+- **Primary (`#004AC6`):** Used for active filter pills, primary CTAs (`Add payment`, `Share`), and the floating `+` action button.
 - **Surfaces:** Cool off-white (`#F6F7F9`) page ground with pure white (`#FFFFFF`) cards and subtle `#E2E5EB` hairline strokes.
 - **Status Pills:** Soft pastel tints (`success-container`, `warning-container`, `info-container`, `error-container`) paired with deep, legible foreground hues.
 
@@ -243,3 +243,7 @@ Component implementations live as individual HTML sticker sheet files in
 - **Input Field** → `@components/input-field.html` — `input-field-text`, `input-field-icon`
 - **Searchbar** → `@components/searchbar.html` — `searchbar-standard`
 - **Typography** → `@components/typography.html` — `typography-display`, `typography-headline`, `typography-body`, `typography-label`
+
+### Flutter implementation
+
+`src/frontend/lib/theme/rent_easy_theme.dart` is the source of truth for shared color tokens, default button styles, and input decoration styles. Reusable form controls and action layouts live in `src/frontend/lib/widgets/`; screens provide their values, validation, and callbacks.

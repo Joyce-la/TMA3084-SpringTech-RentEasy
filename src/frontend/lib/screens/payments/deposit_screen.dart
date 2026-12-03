@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../theme/rent_easy_theme.dart';
 import '../../widgets/app_top_bar.dart';
 import '../../widgets/deposit_card.dart';
 import '../../widgets/status_filter_chip.dart' as app_widgets;
@@ -89,7 +90,7 @@ class _DepositScreenState extends State<DepositScreen> {
     final visibleDeposits = depositProvider.visibleDeposits;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7F9),
+      backgroundColor: RentEasyTheme.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -108,7 +109,6 @@ class _DepositScreenState extends State<DepositScreen> {
                 depositsSelected: true,
                 onInvoiceTap: widget.onInvoiceSelected ?? _openInvoiceScreen,
                 onDepositsTap: () {},
-                invoiceStyle: true,
               ),
             ),
             const SizedBox(height: 8),

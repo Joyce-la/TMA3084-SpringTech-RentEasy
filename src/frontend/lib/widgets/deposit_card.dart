@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/deposit.dart';
+import '../theme/rent_easy_theme.dart';
 import '../theme/rent_easy_typography.dart';
 import 'deposit_status_tag.dart';
 
@@ -18,10 +19,6 @@ class DepositCard extends StatelessWidget {
     this.refundedAmount,
     this.onPrimaryAction,
   });
-
-  static const Color navyBlue = Color(0xFF071957);
-  static const Color _ink = Color(0xFF111827);
-  static const Color _muted = Color(0xFF666C7A);
 
   final String invoiceNumber;
   final String customerName;
@@ -46,11 +43,11 @@ class DepositCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
-      color: const Color(0xFFFFFFFF),
+      color: RentEasyTheme.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE2E5EB)),
+        side: const BorderSide(color: RentEasyTheme.outline),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -63,7 +60,7 @@ class DepositCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: RentEasyTypography.code.copyWith(
-                color: const Color(0xFF1976D2),
+                color: RentEasyTheme.primary,
                 fontSize: 13,
               ),
             ),
@@ -80,7 +77,7 @@ class DepositCard extends StatelessWidget {
                           customerName,
                           overflow: TextOverflow.ellipsis,
                           style: textTheme.titleMedium?.copyWith(
-                            color: _ink,
+                            color: RentEasyTheme.ink,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -91,7 +88,7 @@ class DepositCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade700,
+                            color: RentEasyTheme.neutralInk,
                           ),
                         ),
                       ),
@@ -103,7 +100,7 @@ class DepositCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Divider(height: 1, color: Colors.grey.shade300),
+            Divider(height: 1, color: RentEasyTheme.outline),
             const SizedBox(height: 10),
 
             // Row 3: deposit (left) + note (right)
@@ -114,12 +111,14 @@ class DepositCard extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: 'Deposit ',
-                        style: textTheme.bodySmall?.copyWith(color: _muted),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: RentEasyTheme.muted,
+                        ),
                       ),
                       TextSpan(
                         text: 'RM ${collectedAmount.toStringAsFixed(2)}',
                         style: RentEasyTypography.heroAmount.copyWith(
-                          color: _ink,
+                          color: RentEasyTheme.ink,
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
                         ),
@@ -134,7 +133,9 @@ class DepositCard extends StatelessWidget {
                     textAlign: TextAlign.right,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: RentEasyTheme.neutralInk,
+                    ),
                   ),
                 ),
               ],
@@ -144,32 +145,16 @@ class DepositCard extends StatelessWidget {
               const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
-                height: 44,
-                child: OutlinedButton(
-                  onPressed: onPrimaryAction,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF1976D2),
-                    backgroundColor: status == DepositStatus.eligibleToRefund
-                        ? const Color(0xFF1976D2)
-                        : Colors.white,
-                    side: const BorderSide(color: Color(0xFF1976D2)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    overlayColor: status == DepositStatus.eligibleToRefund
-                        ? Colors.white.withValues(alpha: 0.15)
-                        : const Color(0xFF1976D2).withValues(alpha: 0.10),
-                  ),
-                  child: Text(
-                    primaryActionLabel!,
-                    style: TextStyle(
-                      color: status == DepositStatus.eligibleToRefund
-                          ? Colors.white
-                          : navyBlue,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+                height: 48,
+                child: status == DepositStatus.eligibleToRefund
+                    ? ElevatedButton(
+                        onPressed: onPrimaryAction,
+                        child: Text(primaryActionLabel!),
+                      )
+                    : OutlinedButton(
+                        onPressed: onPrimaryAction,
+                        child: Text(primaryActionLabel!),
+                      ),
               ),
             ],
           ],

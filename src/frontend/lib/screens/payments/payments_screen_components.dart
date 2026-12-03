@@ -1,30 +1,34 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/rent_easy_theme.dart';
+
 Widget buildPaymentsSectionTabs({
   required bool depositsSelected,
   required VoidCallback onInvoiceTap,
   required VoidCallback onDepositsTap,
-  bool invoiceStyle = false,
 }) {
   return Container(
     padding: const EdgeInsets.all(4),
     decoration: BoxDecoration(
-      color: invoiceStyle ? const Color(0xFFECEEF2) : const Color(0xFFF1F1F5),
-      borderRadius: BorderRadius.circular(16),
+      color: RentEasyTheme.neutralContainer,
+      borderRadius: BorderRadius.circular(999),
     ),
     child: Row(
       children: [
-        _PaymentsSectionTab(
-          label: 'Invoice',
-          selected: !depositsSelected,
-          invoiceStyle: invoiceStyle,
-          onTap: depositsSelected ? onInvoiceTap : null,
+        Expanded(
+          child: _PaymentsSectionTab(
+            label: 'Invoice',
+            selected: !depositsSelected,
+            onTap: onInvoiceTap,
+          ),
         ),
-        _PaymentsSectionTab(
-          label: 'Deposits',
-          selected: depositsSelected,
-          invoiceStyle: invoiceStyle,
-          onTap: depositsSelected ? null : onDepositsTap,
+        const SizedBox(width: 4),
+        Expanded(
+          child: _PaymentsSectionTab(
+            label: 'Deposits',
+            selected: depositsSelected,
+            onTap: onDepositsTap,
+          ),
         ),
       ],
     ),
@@ -35,44 +39,31 @@ class _PaymentsSectionTab extends StatelessWidget {
   const _PaymentsSectionTab({
     required this.label,
     required this.selected,
-    required this.invoiceStyle,
     required this.onTap,
   });
 
   final String label;
   final bool selected;
-  final bool invoiceStyle;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: SizedBox(
-        height: 48,
-        child: Material(
-          color: selected
-              ? invoiceStyle
-                    ? Colors.white
-                    : const Color(0xFF071957)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(invoiceStyle ? 999 : 12),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(invoiceStyle ? 999 : 12),
-            child: Center(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: selected
-                      ? invoiceStyle
-                            ? const Color(0xFF111827)
-                            : Colors.white
-                      : invoiceStyle
-                      ? const Color(0xFF495C95)
-                      : Colors.black87,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  fontSize: 13,
-                ),
+    final borderRadius = BorderRadius.circular(999);
+
+    return SizedBox(
+      height: 48,
+      child: Material(
+        color: selected ? RentEasyTheme.surface : Colors.transparent,
+        borderRadius: borderRadius,
+        child: InkWell(
+          onTap: selected ? null : onTap,
+          borderRadius: borderRadius,
+          child: Center(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: selected ? RentEasyTheme.ink : RentEasyTheme.muted,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               ),
             ),
           ),

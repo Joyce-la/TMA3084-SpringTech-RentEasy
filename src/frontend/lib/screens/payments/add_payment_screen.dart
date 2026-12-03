@@ -6,7 +6,11 @@ import '../../models/deposit.dart';
 import '../../models/invoice.dart';
 import '../../providers/deposit_provider.dart';
 import '../../providers/invoice_provider.dart';
+import '../../theme/rent_easy_theme.dart';
 import '../../theme/rent_easy_typography.dart';
+import '../../widgets/action_button_bar.dart';
+import '../../widgets/choice_toggle_button.dart';
+import '../../widgets/labeled_text_field.dart';
 
 class AddPaymentScreen extends StatefulWidget {
   const AddPaymentScreen({super.key, required this.invoice});
@@ -18,12 +22,6 @@ class AddPaymentScreen extends StatefulWidget {
 }
 
 class _AddPaymentScreenState extends State<AddPaymentScreen> {
-  static const primary = Color(0xFF004AC6);
-  static const ink = Color(0xFF111827);
-  static const muted = Color(0xFF666C7A);
-  static const panel = Color(0xFFF1F3F5);
-  static const outline = Color(0xFFE2E5EB);
-
   late final TextEditingController _totalController;
   late final TextEditingController _dateController;
   final _referenceController = TextEditingController();
@@ -104,6 +102,10 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
     setState(() {});
   }
 
+  void _onFieldChanged(String _) {
+    setState(() => _touched = true);
+  }
+
   bool get _totalExceedsBalance =>
       _parse(_totalController) > widget.invoice.balance;
 
@@ -138,28 +140,25 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
                 _parse(_rentalController) -
                 _parse(_depositController))
             .toDouble();
-    final paymentDateField = _labeledField(
-      'Payment date *',
-      _textField(
-        key: const Key('payment-date'),
-        controller: _dateController,
-        style: RentEasyTypography.tabularNumbers,
-        readOnly: true,
-        onTap: _pickDate,
-      ),
+    final paymentDateField = LabeledTextField(
+      inputKey: const Key('payment-date'),
+      controller: _dateController,
+      label: 'Payment date *',
+      style: RentEasyTypography.tabularNumbers,
+      readOnly: true,
+      onTap: _pickDate,
     );
-    final referenceField = _labeledField(
-      'Reference (optional)',
-      _textField(
-        key: const Key('payment-reference'),
-        controller: _referenceController,
-        style: RentEasyTypography.code,
-        hint: 'e.g. transfer ref.',
-      ),
+    final referenceField = LabeledTextField(
+      inputKey: const Key('payment-reference'),
+      controller: _referenceController,
+      label: 'Reference (optional)',
+      style: RentEasyTypography.code,
+      hintText: 'e.g. transfer ref.',
+      onChanged: _onFieldChanged,
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7F9),
+      backgroundColor: RentEasyTheme.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -182,7 +181,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
                             _labelValue(
                               'Invoice no.',
                               invoice.invoiceNumber,
-                              valueColor: primary,
+                              valueColor: RentEasyTheme.primary,
                               valueStyle: RentEasyTypography.code,
                             ),
                             _labelValue('Customer', invoice.customerName),
@@ -198,27 +197,26 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _labeledField(
-                              'Total received (RM) *',
-                              _textField(
-                                key: const Key('payment-total'),
-                                controller: _totalController,
-                                style: RentEasyTypography.tabularNumbers,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.allow(
-                                    RegExp(r'[0-9.]'),
+                            LabeledTextField(
+                              inputKey: const Key('payment-total'),
+                              controller: _totalController,
+                              label: 'Total received (RM) *',
+                              style: RentEasyTypography.tabularNumbers,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
                                   ),
-                                ],
-                                error: _totalExceedsBalance
-                                    ? 'Amount exceeds the balance'
-                                    : (_touched && _parse(_totalController) <= 0
-                                          ? 'Required'
-                                          : null),
-                              ),
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(
+                                  RegExp(r'[0-9.]'),
+                                ),
+                              ],
+                              errorText: _totalExceedsBalance
+                                  ? 'Amount exceeds the balance'
+                                  : (_touched && _parse(_totalController) <= 0
+                                        ? 'Required'
+                                        : null),
+                              onChanged: _onFieldChanged,
                             ),
                             const SizedBox(height: 12),
                             Row(
@@ -253,69 +251,71 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(
-                                  child: _labeledField(
-                                    'Rental charges *',
-                                    _textField(
-                                      key: const Key('payment-rental'),
-                                      controller: _rentalController,
-                                      style: RentEasyTypography.tabularNumbers,
-                                      hint: '0.00',
-                                      keyboardType:
-                                          const TextInputType.numberWithOptions(
-                                            decimal: true,
-                                          ),
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.allow(
-                                          RegExp(r'[0-9.]'),
+                                  child: LabeledTextField(
+                                    inputKey: const Key('payment-rental'),
+                                    controller: _rentalController,
+                                    label: 'Rental charges *',
+                                    style: RentEasyTypography.tabularNumbers,
+                                    hintText: '0.00',
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
                                         ),
-                                      ],
-                                      error:
-                                          _rentalController.text
-                                                  .trim()
-                                                  .isNotEmpty &&
-                                              _parse(_rentalController) >
-                                                  _rentalBalance
-                                          ? 'Exceeds rental balance'
-                                          : null,
-                                    ),
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.allow(
+                                        RegExp(r'[0-9.]'),
+                                      ),
+                                    ],
+                                    errorText:
+                                        _rentalController.text
+                                                .trim()
+                                                .isNotEmpty &&
+                                            _parse(_rentalController) >
+                                                _rentalBalance
+                                        ? 'Exceeds rental balance'
+                                        : null,
                                     helperText:
                                         'Maximum ${_money(_rentalBalance)}',
+                                    helperStyle:
+                                        RentEasyTypography.tabularNumbers,
+                                    onChanged: _onFieldChanged,
                                   ),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
-                                  child: _labeledField(
-                                    'Deposit',
-                                    _textField(
-                                      key: const Key('payment-deposit'),
-                                      controller: _depositController,
-                                      style: RentEasyTypography.tabularNumbers,
-                                      readOnly: _depositBalance == 0,
-                                      fillColor: _depositBalance == 0
-                                          ? panel
-                                          : Colors.white,
-                                      hint: '0.00',
-                                      keyboardType:
-                                          const TextInputType.numberWithOptions(
-                                            decimal: true,
-                                          ),
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.allow(
-                                          RegExp(r'[0-9.]'),
+                                  child: LabeledTextField(
+                                    inputKey: const Key('payment-deposit'),
+                                    controller: _depositController,
+                                    label: 'Deposit',
+                                    style: RentEasyTypography.tabularNumbers,
+                                    readOnly: _depositBalance == 0,
+                                    fillColor: _depositBalance == 0
+                                        ? RentEasyTheme.fieldFill
+                                        : RentEasyTheme.surface,
+                                    hintText: '0.00',
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
                                         ),
-                                      ],
-                                      error:
-                                          _depositController.text
-                                                  .trim()
-                                                  .isNotEmpty &&
-                                              _parse(_depositController) >
-                                                  _depositBalance
-                                          ? 'Exceeds deposit balance'
-                                          : null,
-                                    ),
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.allow(
+                                        RegExp(r'[0-9.]'),
+                                      ),
+                                    ],
+                                    errorText:
+                                        _depositController.text
+                                                .trim()
+                                                .isNotEmpty &&
+                                            _parse(_depositController) >
+                                                _depositBalance
+                                        ? 'Exceeds deposit balance'
+                                        : null,
                                     helperText: _depositBalance == 0
                                         ? 'Fully collected'
                                         : 'Maximum ${_money(_depositBalance)}',
+                                    helperStyle:
+                                        RentEasyTypography.tabularNumbers,
+                                    onChanged: _onFieldChanged,
                                   ),
                                 ),
                               ],
@@ -329,8 +329,8 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
                               ),
                               decoration: BoxDecoration(
                                 color: unallocated.abs() <= 0.005
-                                    ? const Color(0xFFDCFCE7)
-                                    : const Color(0xFFFEE2E2),
+                                    ? RentEasyTheme.successContainer
+                                    : RentEasyTheme.errorContainer,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Row(
@@ -340,7 +340,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
                                   const Text(
                                     'Unallocated (auto)',
                                     style: TextStyle(
-                                      color: ink,
+                                      color: RentEasyTheme.ink,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -348,7 +348,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
                                     _money(unallocated.abs()),
                                     style: RentEasyTypography.heroAmount
                                         .copyWith(
-                                          color: ink,
+                                          color: RentEasyTheme.ink,
                                           fontWeight: FontWeight.w700,
                                           fontSize: 16,
                                         ),
@@ -361,7 +361,8 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
                               unallocated.abs() <= 0.005
                                   ? 'Payment allocations are complete.'
                                   : 'Save is enabled only when Unallocated is RM 0.00.',
-                              style: TextStyle(fontSize: 11, color: muted),
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(color: RentEasyTheme.muted),
                             ),
                           ],
                         ),
@@ -401,59 +402,12 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
   }
 
   Widget _buildBottomButtons() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 2,
-            child: SizedBox(
-              height: 52,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: primary,
-                  elevation: 0,
-                  side: const BorderSide(color: outline),
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(999)),
-                  ),
-                  minimumSize: const Size(48, 48),
-                ),
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text(
-                  'Cancel',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 4,
-            child: SizedBox(
-              height: 52,
-              child: ElevatedButton(
-                key: const Key('save-payment'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primary,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(999)),
-                  ),
-                  minimumSize: const Size(48, 48),
-                ),
-                onPressed: _canSave ? () => _savePayment(context) : null,
-                child: const Text(
-                  'Save payment',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return ActionButtonBar(
+      secondaryLabel: 'Cancel',
+      primaryLabel: 'Save payment',
+      onSecondaryPressed: () => Navigator.of(context).pop(),
+      onPrimaryPressed: _canSave ? () => _savePayment(context) : null,
+      primaryKey: const Key('save-payment'),
     );
   }
 
@@ -462,46 +416,24 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: RentEasyTheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: outline),
+        border: Border.all(color: RentEasyTheme.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(color: ink, fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: RentEasyTheme.ink,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 12),
           child,
         ],
       ),
-    );
-  }
-
-  Widget _labeledField(String label, Widget field, {String? helperText}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: Theme.of(context).textTheme.labelMedium
-              ?.copyWith(color: muted),
-        ),
-        const SizedBox(height: 6),
-        field,
-        if (helperText != null) ...[
-          const SizedBox(height: 4),
-          Text(
-            helperText,
-            style: RentEasyTypography.tabularNumbers
-                .merge(Theme.of(context).textTheme.labelSmall)
-                .copyWith(color: muted),
-          ),
-        ],
-      ],
     );
   }
 
@@ -600,90 +532,20 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
   );
 
   Widget _methodButton(String method) {
-    final selected = _method == method;
-    return SizedBox(
-      height: 52,
-      child: OutlinedButton(
-        key: Key('payment-method-${method.toLowerCase().replaceAll(' ', '-')}'),
-        onPressed: () => setState(() => _method = method),
-        style: OutlinedButton.styleFrom(
-          backgroundColor: selected ? primary : Colors.white,
-          foregroundColor: selected ? Colors.white : primary,
-          side: BorderSide(color: selected ? primary : outline),
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(999)),
-          ),
-        ),
-        child: Text(
-          method,
-          style: Theme.of(context).textTheme.labelLarge
-              ?.copyWith(color: selected ? Colors.white : primary),
-        ),
+    return ChoiceToggleButton(
+      buttonKey: Key(
+        'payment-method-${method.toLowerCase().replaceAll(' ', '-')}',
       ),
-    );
-  }
-
-  Widget _textField({
-    Key? key,
-    required TextEditingController controller,
-    TextStyle? style,
-    TextInputType? keyboardType,
-    List<TextInputFormatter>? inputFormatters,
-    String? hint,
-    String? error,
-    bool readOnly = false,
-    Color fillColor = Colors.white,
-    VoidCallback? onTap,
-  }) {
-    return TextField(
-      key: key,
-      controller: controller,
-      style: style,
-      readOnly: readOnly,
-      onTap: onTap,
-      onChanged: (_) {
-        setState(() => _touched = true);
-      },
-      keyboardType: keyboardType,
-      inputFormatters: inputFormatters,
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: Theme.of(context).textTheme.bodyMedium
-            ?.copyWith(color: muted),
-        errorText: error,
-        filled: true,
-        fillColor: fillColor,
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 14,
-        ),
-        border: _inputBorder(outline),
-        enabledBorder: _inputBorder(
-          error == null ? outline : Colors.red.shade700,
-        ),
-        focusedBorder: _inputBorder(
-          error == null ? primary : Colors.red.shade700,
-          2,
-        ),
-        errorBorder: _inputBorder(Colors.red.shade700),
-        focusedErrorBorder: _inputBorder(Colors.red.shade700, 2),
-        errorStyle: Theme.of(context).textTheme.labelSmall,
-      ),
-    );
-  }
-
-  OutlineInputBorder _inputBorder(Color color, [double width = 1]) {
-    return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: color, width: width),
+      label: method,
+      selected: _method == method,
+      onPressed: () => setState(() => _method = method),
     );
   }
 
   Widget _labelValue(
     String label,
     String value, {
-    Color valueColor = ink,
+    Color valueColor = RentEasyTheme.ink,
     TextStyle? valueStyle,
   }) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 2),
@@ -693,7 +555,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
           child: Text(
             label,
             style: Theme.of(context).textTheme.labelMedium
-                ?.copyWith(color: muted),
+                ?.copyWith(color: RentEasyTheme.muted),
           ),
         ),
         Flexible(

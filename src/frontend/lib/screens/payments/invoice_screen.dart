@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/invoice_provider.dart';
+import '../../theme/rent_easy_theme.dart';
 import '../../widgets/app_top_bar.dart';
 import '../../widgets/invoice_card.dart';
 import '../../widgets/status_filter_chip.dart';
@@ -25,7 +26,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     final visibleInvoices = invoiceProvider.visibleInvoices;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7F9),
+      backgroundColor: RentEasyTheme.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -44,7 +45,6 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 depositsSelected: false,
                 onInvoiceTap: () {},
                 onDepositsTap: widget.onDepositsSelected ?? _openDepositScreen,
-                invoiceStyle: true,
               ),
             ),
             Padding(
@@ -53,32 +53,30 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 height: 48,
                 child: TextField(
                   key: const Key('invoice-search'),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF111827),
-                  ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(fontSize: 13, color: RentEasyTheme.ink),
                   decoration: InputDecoration(
                     hintText: 'Search customer, plate or invoice no.',
-                    hintStyle: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF495C95),
-                    ),
+                    hintStyle: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(fontSize: 13, color: RentEasyTheme.muted),
                     prefixIcon: const Icon(
                       Icons.search,
                       size: 20,
-                      color: Color(0xFF495C95),
+                      color: RentEasyTheme.muted,
                     ),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: RentEasyTheme.surface,
                     contentPadding: EdgeInsets.zero,
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(999),
-                      borderSide: const BorderSide(color: Color(0xFFE2E5EB)),
+                      borderSide: const BorderSide(
+                        color: RentEasyTheme.outline,
+                      ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(999),
                       borderSide: const BorderSide(
-                        color: Color(0xFF004AC6),
+                        color: RentEasyTheme.primary,
                         width: 1.5,
                       ),
                     ),
@@ -143,7 +141,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
             const SizedBox(height: 12),
             Expanded(
               child: visibleInvoices.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Padding(
                         padding: EdgeInsets.all(24),
                         child: Column(
@@ -152,24 +150,20 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                             Icon(
                               Icons.search_off_outlined,
                               size: 36,
-                              color: Color(0xFF9CA3AF),
+                              color: RentEasyTheme.muted,
                             ),
                             SizedBox(height: 12),
                             Text(
                               'No invoices found',
-                              style: TextStyle(
-                                color: Color(0xFF111827),
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(color: RentEasyTheme.ink),
                             ),
                             SizedBox(height: 4),
                             Text(
                               'Try a different search or filter.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Color(0xFF495C95),
-                                fontSize: 13,
-                              ),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: RentEasyTheme.muted),
                             ),
                           ],
                         ),
@@ -207,8 +201,8 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showMessage('Create invoice'),
-        backgroundColor: const Color(0xFF2563EB),
-        foregroundColor: Colors.white,
+        backgroundColor: RentEasyTheme.primary,
+        foregroundColor: RentEasyTheme.onPrimary,
         tooltip: 'Create invoice',
         child: const Icon(Icons.add),
       ),

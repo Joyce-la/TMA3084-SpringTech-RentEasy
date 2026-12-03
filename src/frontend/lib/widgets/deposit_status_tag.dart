@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/deposit.dart';
+import '../theme/rent_easy_theme.dart';
 
 class DepositStatusTag extends StatelessWidget {
   const DepositStatusTag({super.key, required this.status});
@@ -9,18 +10,18 @@ class DepositStatusTag extends StatelessWidget {
 
   (Color, Color) get _colors => switch (status) {
     DepositStatus.eligibleToRefund => (
-      const Color(0xFFDCFCE7),
-      const Color(0xFF166534),
+      RentEasyTheme.successContainer,
+      RentEasyTheme.onSuccessContainer,
     ),
     DepositStatus.checking => (
-      const Color(0xFFFEF3C7),
-      const Color(0xFF92400E),
+      RentEasyTheme.warningContainer,
+      RentEasyTheme.onWarningContainer,
     ),
     DepositStatus.pending || DepositStatus.holding || DepositStatus.refunded =>
-      (const Color(0xFFECEEF2), const Color(0xFF374151)),
+      (RentEasyTheme.neutralContainer, RentEasyTheme.neutralInk),
     DepositStatus.partiallyRefunded => (
-      const Color(0xFFDBEAFE),
-      const Color(0xFF1E40AF),
+      RentEasyTheme.infoContainer,
+      RentEasyTheme.onInfoContainer,
     ),
   };
 

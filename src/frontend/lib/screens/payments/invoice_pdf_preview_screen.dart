@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../../mock_data/invoices.dart';
 import '../../models/deposit.dart';
 import '../../providers/deposit_provider.dart';
+import '../../theme/rent_easy_theme.dart';
 import '../../theme/rent_easy_typography.dart';
+import '../../widgets/action_button_bar.dart';
 import '../../widgets/receipt_divider.dart';
 import '../../widgets/app_top_bar.dart';
 
@@ -12,9 +14,6 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
   const InvoicePdfPreviewScreen({super.key, required this.invoice});
 
   final InvoiceData invoice;
-
-  static const _primary = Color(0xFF004AC6);
-  static const _outline = Color(0xFFE2E5EB);
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +23,7 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
         .where((item) => item.invoiceNumber == invoice.invoiceNumber)
         .firstOrNull;
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7F9),
+      backgroundColor: RentEasyTheme.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -57,7 +56,7 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
                     child: Text(
                       '${invoice.invoiceNumber}.pdf',
                       style: RentEasyTypography.code.copyWith(
-                        color: const Color(0xFF666C7A),
+                        color: RentEasyTheme.muted,
                         fontSize: 12,
                       ),
                     ),
@@ -65,7 +64,7 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
                   Text(
                     'PDF',
                     style: Theme.of(context).textTheme.labelMedium
-                        ?.copyWith(color: const Color(0xFF666C7A)),
+                        ?.copyWith(color: RentEasyTheme.muted),
                   ),
                 ],
               ),
@@ -76,7 +75,7 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
                 margin: const EdgeInsets.symmetric(horizontal: 16),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE5E7EB),
+                  color: RentEasyTheme.neutralContainer,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: SingleChildScrollView(
@@ -94,78 +93,20 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
                 ),
               ),
             ),
-            Padding(
+            ActionButtonBar(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-              child: Row(
-                children: [
-                  // Print button
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _showMessage(context, 'Print'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _primary,
-                        backgroundColor: Colors.white,
-                        side: const BorderSide(color: _primary),
-                        minimumSize: const Size.fromHeight(48),
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.all(Radius.circular(999)),
-                        ),
-                        overlayColor: _primary.withValues(alpha: 0.10),
-                      ),
-                      child: Text(
-                        'Print',
-                        style: Theme.of(context).textTheme.labelLarge
-                            ?.copyWith(color: _primary),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(width: 10),
-
-                  // Share button
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () => _showMessage(context, 'Share'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _primary,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size.fromHeight(48),
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.all(Radius.circular(999)),
-                        ),
-                        overlayColor: Colors.white.withValues(alpha: 0.15),
-                      ),
-                      icon: const Icon(Icons.ios_share, size: 18),
-                      label: Text(
-                        'Share',
-                        style: Theme.of(context).textTheme.labelLarge
-                            ?.copyWith(color: Colors.white),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              secondaryFlex: 1,
+              primaryFlex: 1,
+              gap: 10,
+              secondaryLabel: 'Print',
+              primaryLabel: 'Share',
+              onSecondaryPressed: () => _showMessage(context, 'Print'),
+              onPrimaryPressed: () => _showMessage(context, 'Share'),
+              primaryIcon: const Icon(Icons.ios_share, size: 18),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _headerAction({
-    required IconData icon,
-    required String tooltip,
-    required VoidCallback onTap,
-  }) {
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onTap,
-      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-      style: IconButton.styleFrom(
-        backgroundColor: const Color(0xFFECEEF2),
-        foregroundColor: const Color(0xFF374151),
-      ),
-      icon: Icon(icon, size: 20),
     );
   }
 
@@ -186,9 +127,9 @@ class _InvoiceDocument extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: RentEasyTheme.surface,
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: InvoicePdfPreviewScreen._outline),
+        border: Border.all(color: RentEasyTheme.outline),
         boxShadow: const [
           BoxShadow(
             color: Color(0x22000000),
@@ -210,13 +151,13 @@ class _InvoiceDocument extends StatelessWidget {
                     Text(
                       'Company Name',
                       style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(color: InvoicePdfPreviewScreen._primary),
+                          ?.copyWith(color: RentEasyTheme.primary),
                     ),
                     SizedBox(height: 2),
                     Text(
                       'Car rental',
                       style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: const Color(0xFF666C7A)),
+                          ?.copyWith(color: RentEasyTheme.muted),
                     ),
                   ],
                 ),
@@ -231,7 +172,7 @@ class _InvoiceDocument extends StatelessWidget {
                   Text(
                     invoice.invoiceNumber,
                     style: RentEasyTypography.code.copyWith(
-                      color: const Color(0xFF111827),
+                      color: RentEasyTheme.ink,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
@@ -239,7 +180,7 @@ class _InvoiceDocument extends StatelessWidget {
                   Text(
                     invoice.date,
                     style: RentEasyTypography.tabularNumbers.copyWith(
-                      color: const Color(0xFF666C7A),
+                      color: RentEasyTheme.muted,
                       fontSize: 10,
                     ),
                   ),
@@ -281,7 +222,7 @@ class _InvoiceDocument extends StatelessWidget {
                 child: Text(
                   'Description',
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: const Color(0xFF666C7A),
+                    color: RentEasyTheme.muted,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -289,7 +230,7 @@ class _InvoiceDocument extends StatelessWidget {
               Text(
                 'Amount (RM)',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: const Color(0xFF666C7A),
+                  color: RentEasyTheme.muted,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -320,7 +261,7 @@ class _InvoiceDocument extends StatelessWidget {
               Text(
                 _money(invoice.totalAmount),
                 style: RentEasyTypography.heroAmount.copyWith(
-                  color: InvoicePdfPreviewScreen._primary,
+                  color: RentEasyTheme.primary,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
@@ -334,7 +275,7 @@ class _InvoiceDocument extends StatelessWidget {
           Text(
             depositSummary,
             style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: const Color(0xFF666C7A)),
+                ?.copyWith(color: RentEasyTheme.muted),
           ),
         ],
       ),
@@ -353,7 +294,7 @@ class _InvoiceDocument extends StatelessWidget {
         Text(
           label,
           style: Theme.of(context).textTheme.labelSmall
-              ?.copyWith(color: const Color(0xFF666C7A)),
+              ?.copyWith(color: RentEasyTheme.muted),
         ),
         const SizedBox(height: 2),
         Text(
@@ -361,7 +302,7 @@ class _InvoiceDocument extends StatelessWidget {
           style:
               valueStyle ??
               Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: const Color(0xFF111827),
+                color: RentEasyTheme.ink,
                 fontWeight: FontWeight.w600,
               ),
         ),
@@ -370,7 +311,7 @@ class _InvoiceDocument extends StatelessWidget {
           Text(
             invoice.plateNumber,
             style: RentEasyTypography.code.copyWith(
-              color: const Color(0xFF666C7A),
+              color: RentEasyTheme.muted,
               fontSize: 10,
             ),
           ),
