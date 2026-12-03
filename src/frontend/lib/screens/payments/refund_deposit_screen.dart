@@ -98,6 +98,7 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
                             _labelValue(
                               'Invoice no.',
                               deposit.invoiceNumber,
+                              valueColor: primary,
                               valueStyle: RentEasyTypography.code,
                             ),
                             _labelValue('Customer', deposit.customerName),
@@ -478,18 +479,22 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
     ],
   );
 
-  Widget _labelValue(String label, String value, {TextStyle? valueStyle}) =>
-      _labelValueWidget(
-        label,
-        Text(
-          value,
-          textAlign: TextAlign.right,
-          style:
-              valueStyle?.copyWith(color: ink) ??
-              Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: ink, fontWeight: FontWeight.w600),
-        ),
-      );
+  Widget _labelValue(
+    String label,
+    String value, {
+    Color valueColor = ink,
+    TextStyle? valueStyle,
+  }) => _labelValueWidget(
+    label,
+    Text(
+      value,
+      textAlign: TextAlign.right,
+      style:
+          valueStyle?.copyWith(color: valueColor) ??
+          Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: valueColor, fontWeight: FontWeight.w600),
+    ),
+  );
 
   Widget _labelValueWidget(String label, Widget value) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),

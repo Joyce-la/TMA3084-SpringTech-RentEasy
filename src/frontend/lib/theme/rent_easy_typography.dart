@@ -95,6 +95,7 @@ class RentEasyTypography {
   static const code = TextStyle(
     fontFamily: codeFontFamily,
     fontWeight: FontWeight.w500,
+    fontSize: 12,
     fontFeatures: [FontFeature.tabularFigures()],
   );
 

@@ -6,6 +6,7 @@ import '../../models/deposit.dart';
 import '../../providers/deposit_provider.dart';
 import '../../theme/rent_easy_typography.dart';
 import '../../widgets/receipt_divider.dart';
+import '../../widgets/app_top_bar.dart';
 
 class InvoicePdfPreviewScreen extends StatelessWidget {
   const InvoicePdfPreviewScreen({super.key, required this.invoice});
@@ -28,7 +29,7 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 24, 0),
+              padding: const EdgeInsets.fromLTRB(12, 8, 16, 0),
               child: Row(
                 children: [
                   IconButton(
@@ -38,25 +39,12 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   Expanded(
-                    child: Text(
-                      'Invoice PDF',
-                      style: Theme.of(context).textTheme.headlineLarge,
+                    child: AppTopBar(
+                      title: 'Invoice PDF',
+                      onAssistantTap: () =>
+                          _showMessage(context, 'AI assistant'),
+                      onProfileTap: () => _showMessage(context, 'Profile'),
                     ),
-                  ),
-                  Row(
-                    children: [
-                      _headerAction(
-                        icon: Icons.smart_toy_outlined,
-                        tooltip: 'AI assistant',
-                        onTap: () => _showMessage(context, 'AI assistant'),
-                      ),
-                      const SizedBox(width: 8),
-                      _headerAction(
-                        icon: Icons.person,
-                        tooltip: 'Profile',
-                        onTap: () => _showMessage(context, 'Profile'),
-                      ),
-                    ],
                   ),
                 ],
               ),
@@ -110,24 +98,31 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
               child: Row(
                 children: [
+                  // Print button
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => _showMessage(context, 'Print'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: _primary,
+                        backgroundColor: Colors.white,
                         side: const BorderSide(color: _primary),
                         minimumSize: const Size.fromHeight(48),
                         shape: const RoundedRectangleBorder(
                           borderRadius: BorderRadius.all(Radius.circular(999)),
                         ),
+                        overlayColor: _primary.withValues(alpha: 0.10),
                       ),
                       child: Text(
                         'Print',
-                        style: Theme.of(context).textTheme.labelLarge,
+                        style: Theme.of(context).textTheme.labelLarge
+                            ?.copyWith(color: _primary),
                       ),
                     ),
                   ),
+
                   const SizedBox(width: 10),
+
+                  // Share button
                   Expanded(
                     child: FilledButton.icon(
                       onPressed: () => _showMessage(context, 'Share'),
@@ -138,11 +133,13 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
                         shape: const RoundedRectangleBorder(
                           borderRadius: BorderRadius.all(Radius.circular(999)),
                         ),
+                        overlayColor: Colors.white.withValues(alpha: 0.15),
                       ),
                       icon: const Icon(Icons.ios_share, size: 18),
                       label: Text(
                         'Share',
-                        style: Theme.of(context).textTheme.labelLarge,
+                        style: Theme.of(context).textTheme.labelLarge
+                            ?.copyWith(color: Colors.white),
                       ),
                     ),
                   ),
