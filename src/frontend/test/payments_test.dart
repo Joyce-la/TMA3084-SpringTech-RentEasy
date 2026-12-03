@@ -530,6 +530,11 @@ void main() {
     await tester.tap(find.text('Deposits'));
     await tester.pumpAndSettle();
     expect(find.byType(DepositScreen), findsOneWidget);
+    expect(find.textContaining('5 Deposits'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('Deposits').last).style?.color,
+      const Color(0xFF111827),
+    );
     expect(find.text('Aisha Rahman'), findsOneWidget);
     expect(find.text('Mei Ling Tan'), findsOneWidget);
 

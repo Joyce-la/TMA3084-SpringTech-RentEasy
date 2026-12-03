@@ -89,24 +89,26 @@ class _DepositScreenState extends State<DepositScreen> {
     final visibleDeposits = depositProvider.visibleDeposits;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF6F7F9),
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: AppTopBar(
                 title: 'Payments',
+                titleSuffix: '${depositProvider.deposits.length} Deposits',
                 onAssistantTap: () => _showMessage('AI assistant'),
                 onProfileTap: () => _showMessage('Profile'),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: buildPaymentsSectionTabs(
                 depositsSelected: true,
                 onInvoiceTap: widget.onInvoiceSelected ?? _openInvoiceScreen,
                 onDepositsTap: () {},
+                invoiceStyle: true,
               ),
             ),
             const SizedBox(height: 8),
