@@ -13,3 +13,8 @@ build/
 
 # Test related files
 coverage/
+
+# Environment variables
+.env
+.env.*
+!.env.example

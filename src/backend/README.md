@@ -58,103 +58,39 @@ RentEasy uses shared team resources:
 - **Firebase Authentication** – user authentication
 - **Gemini API** – AI Assistant
 
-Team members must obtain the required credentials from an authorized team member.
+### 3.1 Create .env File
 
-### 3.1 Railway MySQL Setup
-
-**Step 1: Login to Railway**
-
-```bash
-railway login
-```
-
-**Step 2: Link the Railway Project**
-
-Navigate to the project root directory:
-
-```bash
-cd TMA3084-SpringTech-RentEasy
-```
-
-Link the shared Railway project if it has not been linked:
-
-```bash
-railway link
-```
-
-Select the RentEasy Railway project and its MySQL service.
-
-**Step 3: Start MySQL SSH Tunnel**
-
-```bash
-railway connect MySQL --tunnel-only
-```
-
-Keep this terminal running while using the backend.
-
-**Step 4: Configure Environment Variables**
-
-Open another PowerShell terminal and navigate to the backend directory:
+Copy the example file:
 
 ```powershell
-cd src/backend
-
-$env:MYSQL_HOST = "127.0.0.1"
-$env:MYSQL_PORT = "YOUR_CURRENT_TUNNEL_PORT"
-$env:MYSQL_USER = "root"
-$env:MYSQL_DATABASE = "railway"
-$env:MYSQL_PASSWORD = "YOUR_MYSQL_PASSWORD"
+Copy-Item .env.example .env
 ```
 
-Replace the placeholder values with the actual database connection details.
+Open `.env` and fill in the required credentials:
 
-**Note:** The tunnel port may change whenever the tunnel restarts. Update `MYSQL_PORT` accordingly.
+```env
+# Railway MySQL
+MYSQL_HOST=127.0.0.1
+MYSQL_PORT=YOUR_CURRENT_TUNNEL_PORT
+MYSQL_USER=root
+MYSQL_PASSWORD=YOUR_MYSQL_PASSWORD
+MYSQL_DATABASE=railway
 
-### 3.2 Firebase Authentication Setup
+# Firebase
+GOOGLE_APPLICATION_CREDENTIALS=PATH_TO_SERVICE_ACCOUNT_JSON
+FIREBASE_PROJECT_ID=renteasy-g02-t20
 
-RentEasy uses Firebase Authentication to verify user identity.
+# Gemini
+GEMINI_API_KEY=YOUR_GEMINI_API_KEY
+GEMINI_MODEL=gemini-3.5-flash-lite
 
-Obtain the authorized Firebase Admin SDK service account JSON file.
-
-Store the file outside the Git repository.
-
-Example:
-
-```text
-D:\RentEasy-secrets\firebase-service-account.json
+# AI Assistant
+AI_DAILY_LIMIT=50
 ```
 
-Configure the environment variables:
+Obtain the required credentials from an authorized team member.
 
-```powershell
-$env:GOOGLE_APPLICATION_CREDENTIALS = "PATH_TO_SERVICE_ACCOUNT_JSON"
-$env:FIREBASE_PROJECT_ID = "YOUR_FIREBASE_PROJECT_ID"
-```
-
-The Firebase project ID must match the shared RentEasy Firebase project.
-
-### 3.3 Gemini API Setup
-
-RentEasy uses the Gemini API to generate AI Assistant responses.
-
-Obtain an authorized Gemini API key and configure:
-
-```powershell
-$env:GEMINI_API_KEY = "YOUR_GEMINI_API_KEY"
-$env:GEMINI_MODEL = "gemini-3.5-flash-lite"
-```
-
-### 3.4 AI Request Limit (Optional)
-
-Configure the AI request limit:
-
-```powershell
-$env:AI_DAILY_LIMIT = "50"
-```
-
-Default limit: 50 requests per user.
-
-**Note:** The current rate limiter uses in-memory storage. Its usage records reset when the backend restarts.
+Store the Firebase service account JSON file outside the Git repository.
 
 ## 4. Run Backend Server
 

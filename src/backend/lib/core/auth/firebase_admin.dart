@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:backend/core/config.dart';
 import 'package:firebase_admin_sdk/firebase_admin_sdk.dart';
 
 /// Initializes and provides the Firebase Admin application.
@@ -16,10 +17,9 @@ class FirebaseAdmin {
       return _app!;
     }
 
-    final credentialPath =
-        Platform.environment['GOOGLE_APPLICATION_CREDENTIALS'];
+    final credentialPath = AppConfig.googleApplicationCredentials;
 
-    if (credentialPath == null || credentialPath.isEmpty) {
+    if (credentialPath.isEmpty) {
       throw StateError(
         'Missing GOOGLE_APPLICATION_CREDENTIALS environment variable.',
       );
