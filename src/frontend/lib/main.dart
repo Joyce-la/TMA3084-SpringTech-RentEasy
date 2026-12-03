@@ -13,6 +13,7 @@ import 'package:src/providers/fleet_provider.dart';
 import 'package:src/providers/deposit_provider.dart';
 import 'package:src/providers/invoice_provider.dart';
 import 'package:src/providers/maintenance_provider.dart';
+import 'package:src/theme/rent_easy_typography.dart';
 
 void main() {
   runApp(const RentEasyApp(requireLogin: true));
@@ -38,6 +39,8 @@ class RentEasyApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF071957)),
+          fontFamily: RentEasyTypography.bodyFontFamily,
+          textTheme: RentEasyTypography.textTheme,
           useMaterial3: true,
         ),
         routes: {'/dashboard': (_) => const BottomNav()},

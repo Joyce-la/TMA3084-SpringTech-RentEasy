@@ -9,14 +9,66 @@ import 'package:src/screens/payments/invoice_pdf_preview_screen.dart';
 import 'package:src/screens/payments/invoice_screen.dart';
 import 'package:src/screens/payments/add_payment_screen.dart';
 import 'package:src/screens/payments/refund_deposit_screen.dart';
+import 'package:src/theme/rent_easy_typography.dart';
 import 'package:src/widgets/deposit_card.dart';
 import 'package:src/widgets/invoice_card.dart';
 import 'package:src/widgets/invoice_status_tag.dart';
+import 'package:src/widgets/status_filter_chip.dart';
 import 'package:src/providers/invoice_provider.dart';
 import 'package:src/providers/deposit_provider.dart';
 import 'package:src/mock_data/deposits.dart';
 
 void main() {
+  testWidgets('PaymentFilterChip shows count and updates its selection', (
+    tester,
+  ) async {
+    var selected = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => StatusFilterChip(
+              label: 'Unpaid',
+              count: 2,
+              selected: selected,
+              onSelected: () => setState(() => selected = !selected),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Unpaid 2'), findsOneWidget);
+    await tester.tap(find.byType(ChoiceChip));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip)).selected, isTrue);
+  });
+
+  testWidgets('RentEasy theme applies its shared font families', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const RentEasyApp());
+    final theme = Theme.of(tester.element(find.byType(HomeScreen)));
+
+    expect(
+      theme.textTheme.headlineLarge?.fontFamily,
+      RentEasyTypography.headingFontFamily,
+    );
+    expect(
+      theme.textTheme.bodyMedium?.fontFamily,
+      RentEasyTypography.bodyFontFamily,
+    );
+    expect(
+      RentEasyTypography.code.fontFamily,
+      RentEasyTypography.codeFontFamily,
+    );
+    expect(
+      RentEasyTypography.tabularNumbers.fontFeatures,
+      contains(const FontFeature.tabularFigures()),
+    );
+  });
+
   test('InvoiceProvider exposes an unmodifiable invoice list', () {
     final provider = InvoiceProvider();
 
@@ -79,15 +131,10 @@ void main() {
       ),
     );
 
-    expect(find.text('Partially paid'), findsOneWidget);
+    expect(find.text('Partial'), findsOneWidget);
     expect(find.byType(InvoiceStatusTag), findsOneWidget);
-    expect(find.text('Balance RM 200.00'), findsOneWidget);
-    expect(
-      tester
-          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
-          .value,
-      0.6,
-    );
+    expect(find.text('Bal RM 200.00'), findsOneWidget);
+    expect(find.text('QA 7345 D · RM 300.00 paid'), findsOneWidget);
   });
 
   testWidgets('DepositCard shows status and invokes its primary action', (
@@ -128,7 +175,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(InvoiceScreen), findsOneWidget);
-    expect(find.text('Payments'), findsOneWidget);
+    expect(find.textContaining('Payments'), findsOneWidget);
     expect(find.text('Payment'), findsOneWidget);
     expect(find.text('INV-20261110-001'), findsOneWidget);
 
@@ -140,6 +187,32 @@ void main() {
     await tester.enterText(find.byKey(const Key('invoice-search')), 'INV-2026');
     await tester.pumpAndSettle();
     expect(find.text('Grace Ling'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('invoice-search')),
+      'not an invoice',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No invoices found'), findsOneWidget);
+  });
+
+  testWidgets('Invoice screens render at the reference phone width', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(344, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const RentEasyApp());
+    await tester.tap(find.text('Payment'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('INV-20261110-001'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InvoiceDetailScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Invoice cards open their matching detail screens', (
