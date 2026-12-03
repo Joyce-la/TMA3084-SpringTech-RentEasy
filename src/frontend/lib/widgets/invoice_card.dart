@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../models/invoice.dart';
 import '../theme/rent_easy_typography.dart';
 import 'invoice_status_tag.dart';
-import 'receipt_divider.dart';
 
 export '../models/invoice.dart' show InvoicePaymentStatus;
 
@@ -21,6 +20,9 @@ class InvoiceCard extends StatelessWidget {
     this.onTap,
   });
 
+  static const Color _ink = Color(0xFF111827);
+  static const Color _muted = Color(0xFF666C7A);
+
   final String invoiceNumber;
   final String customerName;
   final String plateNumber;
@@ -28,165 +30,162 @@ class InvoiceCard extends StatelessWidget {
   final double paidAmount;
   final double totalAmount;
   final InvoicePaymentStatus status;
-  final String? vehicleDescription;
+  final String? vehicleDescription; // 只放在无障碍朗读里
   final VoidCallback? onTap;
 
   double get _balance => (totalAmount - paidAmount).clamp(0.0, totalAmount);
 
-  InlineSpan get _subtitle {
-    final plateStyle = RentEasyTypography.code.copyWith(
-      fontSize: 13,
-      color: const Color(0xFF666C7A),
-    );
-    final details = switch (status) {
-      InvoicePaymentStatus.unpaid => [
-        if (vehicleDescription != null)
-          TextSpan(text: ' · $vehicleDescription'),
-      ],
-      InvoicePaymentStatus.partiallyPaid => [
-        const TextSpan(text: ' · '),
-        TextSpan(
-          text: _money(paidAmount),
-          style: RentEasyTypography.tabularNumbers,
-        ),
-        const TextSpan(text: ' paid'),
-      ],
-      InvoicePaymentStatus.paid => [const TextSpan(text: ' · Paid in full')],
-    };
-
-    return TextSpan(
-      children: [
-        TextSpan(text: plateNumber, style: plateStyle),
-        ...details,
-      ],
-    );
-  }
+  String _money(double amount) => 'RM ${amount.toStringAsFixed(2)}';
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      color: const Color(0xFFFFFFFF),
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE2E5EB)),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            children: [
-              Row(
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+
+    return Semantics(
+      container: true,
+      button: onTap != null,
+      label:
+          '$customerName, $plateNumber'
+          '${vehicleDescription != null ? ', $vehicleDescription' : ''}, '
+          'invoice $invoiceNumber, total ${_money(totalAmount)}, '
+          'balance ${_money(_balance)}',
+      child: ExcludeSemantics(
+        child: Card(
+          margin: EdgeInsets.zero,
+          elevation: 0,
+          color: const Color(0xFFFFFFFF),
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: Color(0xFFE2E5EB)),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF1F3F5),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.receipt_long_outlined,
-                      size: 20,
-                      color: Color(0xFF111827),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          customerName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(color: const Color(0xFF111827)),
-                        ),
-                        const SizedBox(height: 3),
-                        Text.rich(
-                          _subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: Color(0xFF666C7A),
-                                fontSize: 13,
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  // Row 1: invoice no. (left) + date (right)
+                  Row(
                     children: [
-                      Text(
-                        _money(totalAmount),
-                        style: RentEasyTypography.tabularNumbers.copyWith(
-                          color: Color(0xFF111827),
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          invoiceNumber,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: RentEasyTypography.code.copyWith(
+                            color: const Color(0xFF1976D2),
+                            fontSize: 13,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(width: 8),
                       Text(
-                        'Bal ${_money(_balance)}',
+                        date,
                         style: RentEasyTypography.tabularNumbers.copyWith(
-                          color: _balance > 0
-                              ? const Color(0xFFBA1A1A)
-                              : const Color(0xFF666C7A),
+                          color: _muted,
                           fontSize: 13,
-                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+
+                  // Row 2: customer · plate + status tag
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: customerName,
+                                style: textTheme.titleMedium?.copyWith(
+                                  color: _ink,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              TextSpan(
+                                text: ' · $plateNumber',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      InvoiceStatusTag(status: status),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Divider(height: 1, color: Colors.grey.shade300),
+                  const SizedBox(height: 10),
+
+                  // Row 3: total (left) + balance (right)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: 'Total ',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: _muted,
+                                ),
+                              ),
+                              TextSpan(
+                                text: _money(totalAmount),
+                                style: RentEasyTypography.heroAmount.copyWith(
+                                  color: _ink,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500, // 原来是 w700
+                                ),
+                              ),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: 'Balance ',
+                              style: textTheme.bodySmall?.copyWith(
+                                color: _muted,
+                              ),
+                            ),
+                            TextSpan(
+                              text: _money(_balance),
+                              style: RentEasyTypography.heroAmount.copyWith(
+                                color: _balance > 0
+                                    ? const Color(0xFFBA1A1A)
+                                    : _muted,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ],
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 10),
-                child: ReceiptDivider(),
-              ),
-              Row(
-                children: [
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            invoiceNumber,
-                            overflow: TextOverflow.ellipsis,
-                            style: RentEasyTypography.code.copyWith(
-                              color: Color(0xFF666C7A),
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        InvoiceStatusTag(status: status, compact: true),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    date,
-                    style: RentEasyTypography.tabularNumbers.copyWith(
-                      color: Color(0xFF666C7A),
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
-
-  String _money(double amount) => 'RM ${amount.toStringAsFixed(2)}';
 }
