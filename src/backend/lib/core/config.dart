@@ -42,5 +42,17 @@ class AppConfig {
       int.tryParse(_env['AI_DAILY_LIMIT'] ?? '') ?? 50;
 
   /// Enables authentication bypass for local development only.
-  static bool get skipAuth => _env['SKIP_AUTH']?.toLowerCase() == 'true';
+  static bool get skipAuth => shouldSkipAuth(
+    appEnv: _env['APP_ENV'],
+    skipAuth: _env['SKIP_AUTH'],
+  );
+
+  /// Checks whether authentication bypass is allowed.
+  static bool shouldSkipAuth({
+    required String? appEnv,
+    required String? skipAuth,
+  }) {
+    return appEnv?.toLowerCase() == 'development' &&
+        skipAuth?.toLowerCase() == 'true';
+  }
 }
