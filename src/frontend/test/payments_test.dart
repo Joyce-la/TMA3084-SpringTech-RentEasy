@@ -119,7 +119,7 @@ void main() {
     await tester.pumpWidget(const RentEasyApp());
 
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('The Home screen is coming soon.'), findsOneWidget);
+    expect(find.text('Operational Overview'), findsOneWidget);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       0,
