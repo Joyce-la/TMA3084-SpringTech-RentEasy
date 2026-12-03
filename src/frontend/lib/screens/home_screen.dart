@@ -50,11 +50,7 @@ class HomeScreen extends StatelessWidget {
 
                   LayoutBuilder(
                     builder: (context, constraints) {
-                      final columns = constraints.maxWidth >= 1000
-                          ? 4
-                          : constraints.maxWidth >= 600
-                          ? 2
-                          : 1;
+                      final columns = constraints.maxWidth >= 1000 ? 4 : 2;
 
                       final width =
                           (constraints.maxWidth - (columns - 1) * 16) / columns;
