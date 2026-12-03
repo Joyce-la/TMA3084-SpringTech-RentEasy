@@ -20,3 +20,17 @@
 - Every new widget needs a widget test in src/frontend/test/.
 - At the end of each reply, list which widgets you reused and which you created.
 - If docs/widget-inventory.md exists, add each new widget to it.
+
+## Theme and shared UI
+
+- The app uses `RentEasyTheme.light`, applied in `src/frontend/lib/main.dart`. Its color tokens, button defaults, and input decoration defaults are in `src/frontend/lib/theme/rent_easy_theme.dart`.
+- Use `Theme.of(context).textTheme` for normal text. `RentEasyTypography` in `src/frontend/lib/theme/rent_easy_typography.dart` defines Plus Jakarta Sans headings, Instrument Sans body/labels, Source Code Pro code text, and tabular-number styles.
+- Reusable UI is in `src/frontend/lib/widgets/`: `AppTopBar`, invoice/deposit cards and status tags, `StatusFilterChip`, `ChoiceToggleButton`, `ActionButtonBar`, `LabeledTextField`, `ReceiptDivider`, maintenance widgets, and vehicle widgets.
+
+## Using and maintaining UI
+
+- Before adding a control, check `src/frontend/lib/widgets/` and Material 3 widgets. Reuse an existing widget or extend it instead of creating a duplicate.
+- Apply `RentEasyTheme.light` and shared typography; use theme color tokens rather than repeating color literals or button/input styles.
+- Keep shared widgets focused on layout and appearance. Pass data, validation messages, enabled state, and callbacks in; keep business rules in screens or Providers.
+- Change shared colors and defaults in `RentEasyTheme`; change font definitions in `RentEasyTypography`. Preserve existing keys and test affected screens.
+- Keep one-off styling only when a screen genuinely needs a distinct design. Avoid hardcoded styles repeated across screens, business logic in widgets, and untested new widgets.
