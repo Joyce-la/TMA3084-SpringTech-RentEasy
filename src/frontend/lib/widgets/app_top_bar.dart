@@ -1,14 +1,17 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:src/theme/rent_easy_typography.dart';
 
 class AppTopBar extends StatelessWidget {
   const AppTopBar({
     super.key,
     required this.title,
+    this.titleSuffix,
     this.onAssistantTap,
     this.onProfileTap,
   });
 
   final String title;
+  final String? titleSuffix;
   final VoidCallback? onAssistantTap;
   final VoidCallback? onProfileTap;
 
@@ -17,9 +20,26 @@ class AppTopBar extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+        Flexible(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: title),
+                if (titleSuffix != null)
+                  TextSpan(
+                    text: '  $titleSuffix',
+                    style: RentEasyTypography.tabularNumbers.copyWith(
+                      fontFamily: RentEasyTypography.bodyFontFamily,
+                      color: Color(0xFF495C95),
+                      fontSize: 12,
+                    ),
+                  ),
+              ],
+            ),
+            style: Theme.of(context).textTheme.headlineLarge,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
         Row(
           children: [
@@ -54,14 +74,17 @@ class _HeaderIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: GestureDetector(
-        onTap: onTap,
-        child: CircleAvatar(
+    return SizedBox(
+      width: 48,
+      height: 48,
+      child: IconButton(
+        onPressed: onTap,
+        tooltip: tooltip,
+        padding: EdgeInsets.zero,
+        icon: CircleAvatar(
           radius: 17,
-          backgroundColor: Colors.grey.shade300,
-          child: Icon(icon, size: 19, color: Colors.black),
+          backgroundColor: const Color(0xFFF1F3F5),
+          child: Icon(icon, size: 19, color: const Color(0xFF111827)),
         ),
       ),
     );

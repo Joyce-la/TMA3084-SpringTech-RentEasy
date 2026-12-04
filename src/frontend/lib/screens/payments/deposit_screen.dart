@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../theme/rent_easy_theme.dart';
 import '../../widgets/app_top_bar.dart';
 import '../../widgets/deposit_card.dart';
+import '../../widgets/status_filter_chip.dart' as app_widgets;
 import '../../providers/deposit_provider.dart';
 import 'invoice_screen.dart';
 import 'payments_screen_components.dart';
@@ -88,20 +90,21 @@ class _DepositScreenState extends State<DepositScreen> {
     final visibleDeposits = depositProvider.visibleDeposits;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: RentEasyTheme.canvas,
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: AppTopBar(
                 title: 'Payments',
+                titleSuffix: '${depositProvider.deposits.length} Deposits',
                 onAssistantTap: () => _showMessage('AI assistant'),
                 onProfileTap: () => _showMessage('Profile'),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: buildPaymentsSectionTabs(
                 depositsSelected: true,
                 onInvoiceTap: widget.onInvoiceSelected ?? _openInvoiceScreen,
@@ -114,7 +117,7 @@ class _DepositScreenState extends State<DepositScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: SizedBox(
-                height: 40,
+                height: 48,
                 child: ShaderMask(
                   shaderCallback: (rect) {
                     final colors = <Color>[];
@@ -264,57 +267,12 @@ class _DepositScreenState extends State<DepositScreen> {
     final selected = depositProvider.selectedStatus == status;
     final count = depositProvider.countFor(status);
 
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: '$label $count',
-        child: GestureDetector(
-          key: Key('deposit-filter-${status?.name ?? 'all'}'),
-          onTap: () => depositProvider.setSelectedStatus(status),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: selected
-                  ? const Color(0xFF071957)
-                  : const Color(0xFFEDEDF2),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                    color: selected ? Colors.white : Colors.grey.shade700,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected ? Colors.white24 : const Color(0xFFD0D2DC),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    count.toString(),
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: selected ? Colors.white : Colors.grey.shade700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return app_widgets.StatusFilterChip(
+      key: Key('deposit-filter-${status?.name ?? 'all'}'),
+      label: label,
+      count: count,
+      selected: selected,
+      onSelected: () => depositProvider.setSelectedStatus(status),
     );
   }
 

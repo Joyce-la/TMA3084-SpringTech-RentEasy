@@ -4,13 +4,16 @@ import 'package:provider/provider.dart';
 import '../../mock_data/invoices.dart';
 import '../../models/deposit.dart';
 import '../../providers/deposit_provider.dart';
+import '../../theme/rent_easy_theme.dart';
+import '../../theme/rent_easy_typography.dart';
+import '../../widgets/action_button_bar.dart';
+import '../../widgets/receipt_divider.dart';
+import '../../widgets/app_top_bar.dart';
 
 class InvoicePdfPreviewScreen extends StatelessWidget {
   const InvoicePdfPreviewScreen({super.key, required this.invoice});
 
   final InvoiceData invoice;
-
-  static const _navy = Color(0xFF071957);
 
   @override
   Widget build(BuildContext context) {
@@ -20,12 +23,12 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
         .where((item) => item.invoiceNumber == invoice.invoiceNumber)
         .firstOrNull;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: RentEasyTheme.canvas,
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 24, 0),
+              padding: const EdgeInsets.fromLTRB(12, 8, 16, 0),
               child: Row(
                 children: [
                   IconButton(
@@ -34,49 +37,34 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
                     icon: const Icon(Icons.arrow_back_ios_new),
                   ),
                   const SizedBox(width: 4),
-                  const Expanded(
-                    child: Text(
-                      'Invoice PDF',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
+                  Expanded(
+                    child: AppTopBar(
+                      title: 'Invoice PDF',
+                      onAssistantTap: () =>
+                          _showMessage(context, 'AI assistant'),
+                      onProfileTap: () => _showMessage(context, 'Profile'),
                     ),
-                  ),
-                  Row(
-                    children: [
-                      _headerAction(
-                        icon: Icons.smart_toy_outlined,
-                        tooltip: 'AI assistant',
-                        onTap: () => _showMessage(context, 'AI assistant'),
-                      ),
-                      const SizedBox(width: 8),
-                      _headerAction(
-                        icon: Icons.person,
-                        tooltip: 'Profile',
-                        onTap: () => _showMessage(context, 'Profile'),
-                      ),
-                    ],
                   ),
                 ],
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(32, 4, 32, 8),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
                       '${invoice.invoiceNumber}.pdf',
-                      style: TextStyle(
-                        color: Colors.grey.shade700,
+                      style: RentEasyTypography.code.copyWith(
+                        color: RentEasyTheme.muted,
                         fontSize: 12,
                       ),
                     ),
                   ),
                   Text(
                     'PDF',
-                    style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+                    style: Theme.of(context).textTheme.labelMedium
+                        ?.copyWith(color: RentEasyTheme.muted),
                   ),
                 ],
               ),
@@ -84,10 +72,10 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
             Expanded(
               child: Container(
                 width: double.infinity,
-                margin: const EdgeInsets.symmetric(horizontal: 24),
+                margin: const EdgeInsets.symmetric(horizontal: 16),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE5E5E9),
+                  color: RentEasyTheme.neutralContainer,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: SingleChildScrollView(
@@ -105,68 +93,18 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(32, 16, 32, 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _showMessage(context, 'Print'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _navy,
-                        side: const BorderSide(color: _navy),
-                        minimumSize: const Size.fromHeight(48),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: const Text(
-                        'Print',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () => _showMessage(context, 'Share'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _navy,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size.fromHeight(48),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      icon: const Icon(Icons.ios_share, size: 18),
-                      label: const Text(
-                        'Share',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            ActionButtonBar(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              secondaryFlex: 1,
+              primaryFlex: 1,
+              gap: 10,
+              secondaryLabel: 'Print',
+              primaryLabel: 'Share',
+              onSecondaryPressed: () => _showMessage(context, 'Print'),
+              onPrimaryPressed: () => _showMessage(context, 'Share'),
+              primaryIcon: const Icon(Icons.ios_share, size: 18),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _headerAction({
-    required IconData icon,
-    required String tooltip,
-    required VoidCallback onTap,
-  }) {
-    return Tooltip(
-      message: tooltip,
-      child: GestureDetector(
-        onTap: onTap,
-        child: CircleAvatar(
-          radius: 17,
-          backgroundColor: Colors.grey.shade300,
-          child: Icon(icon, size: 19, color: Colors.black),
         ),
       ),
     );
@@ -189,8 +127,9 @@ class _InvoiceDocument extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: RentEasyTheme.surface,
         borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: RentEasyTheme.outline),
         boxShadow: const [
           BoxShadow(
             color: Color(0x22000000),
@@ -205,22 +144,20 @@ class _InvoiceDocument extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Company Name',
-                      style: TextStyle(
-                        color: Color(0xFF071957),
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(color: RentEasyTheme.primary),
                     ),
                     SizedBox(height: 2),
                     Text(
                       'Car rental',
-                      style: TextStyle(color: Colors.grey, fontSize: 10),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: RentEasyTheme.muted),
                     ),
                   ],
                 ),
@@ -228,20 +165,24 @@ class _InvoiceDocument extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const Text(
+                  Text(
                     'INVOICE',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                    style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   Text(
                     invoice.invoiceNumber,
-                    style: const TextStyle(
+                    style: RentEasyTypography.code.copyWith(
+                      color: RentEasyTheme.ink,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   Text(
                     invoice.date,
-                    style: const TextStyle(color: Colors.grey, fontSize: 10),
+                    style: RentEasyTypography.tabularNumbers.copyWith(
+                      color: RentEasyTheme.muted,
+                      fontSize: 10,
+                    ),
                   ),
                 ],
               ),
@@ -249,60 +190,78 @@ class _InvoiceDocument extends StatelessWidget {
           ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 14),
-            child: Divider(height: 1),
+            child: ReceiptDivider(),
           ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: _documentField('Billed to', invoice.customerName),
+                child: _documentField(
+                  context,
+                  'Billed to',
+                  invoice.customerName,
+                ),
               ),
-              Expanded(child: _documentField('Vehicle', invoice.carType)),
+              Expanded(
+                child: _documentField(context, 'Vehicle', invoice.carType),
+              ),
             ],
           ),
           Padding(
             padding: const EdgeInsets.only(top: 8, bottom: 14),
             child: _documentField(
+              context,
               'Rental period',
               '${invoice.pickupDate} → ${invoice.returnDate}',
+              valueStyle: RentEasyTypography.tabularNumbers,
             ),
           ),
-          const Row(
+          Row(
             children: [
               Expanded(
                 child: Text(
                   'Description',
-                  style: TextStyle(
-                    color: Colors.grey,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: RentEasyTheme.muted,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               Text(
                 'Amount (RM)',
-                style: TextStyle(
-                  color: Colors.grey,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: RentEasyTheme.muted,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
-          const Divider(height: 12, color: Colors.black),
-          _amountRow('Rental', invoice.rental),
-          _amountRow('Delivery', invoice.delivery),
-          _amountRow('Outstation', invoice.outstation),
-          _amountRow('Deposit (refundable)', invoice.deposit),
-          _amountRow('Add-ons', invoice.addOns),
-          _amountRow('Discount', invoice.discount, negative: true),
-          const Divider(height: 14),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 6),
+            child: ReceiptDivider(),
+          ),
+          _amountRow(context, 'Rental', invoice.rental),
+          _amountRow(context, 'Delivery', invoice.delivery),
+          _amountRow(context, 'Outstation', invoice.outstation),
+          _amountRow(context, 'Deposit (refundable)', invoice.deposit),
+          _amountRow(context, 'Add-ons', invoice.addOns),
+          _amountRow(context, 'Discount', invoice.discount, negative: true),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 6),
+            child: ReceiptDivider(),
+          ),
           Row(
             children: [
-              const Expanded(child: Text('Total')),
+              Expanded(
+                child: Text(
+                  'Total',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
               Text(
                 _money(invoice.totalAmount),
-                style: const TextStyle(
+                style: RentEasyTypography.heroAmount.copyWith(
+                  color: RentEasyTheme.primary,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
@@ -311,47 +270,72 @@ class _InvoiceDocument extends StatelessWidget {
           ),
           const Padding(
             padding: EdgeInsets.only(top: 16, bottom: 8),
-            child: Divider(height: 1),
+            child: ReceiptDivider(),
           ),
           Text(
             depositSummary,
-            style: const TextStyle(color: Colors.grey, fontSize: 10),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: RentEasyTheme.muted),
           ),
         ],
       ),
     );
   }
 
-  Widget _documentField(String label, String value) {
+  Widget _documentField(
+    BuildContext context,
+    String label,
+    String value, {
+    TextStyle? valueStyle,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 10)),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: RentEasyTheme.muted),
+        ),
         const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          style:
+              valueStyle ??
+              Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: RentEasyTheme.ink,
+                fontWeight: FontWeight.w600,
+              ),
         ),
         if (label == 'Vehicle') ...[
           const SizedBox(height: 3),
           Text(
             invoice.plateNumber,
-            style: const TextStyle(color: Colors.grey, fontSize: 10),
+            style: RentEasyTypography.code.copyWith(
+              color: RentEasyTheme.muted,
+              fontSize: 10,
+            ),
           ),
         ],
       ],
     );
   }
 
-  Widget _amountRow(String label, double amount, {bool negative = false}) {
+  Widget _amountRow(
+    BuildContext context,
+    String label,
+    double amount, {
+    bool negative = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: const TextStyle(fontSize: 11))),
+          Expanded(
+            child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+          ),
           Text(
             '${negative ? '− ' : ''}${amount.toStringAsFixed(2)}',
-            style: const TextStyle(fontSize: 11),
+            style: RentEasyTypography.tabularNumbers.copyWith(fontSize: 11),
           ),
         ],
       ),

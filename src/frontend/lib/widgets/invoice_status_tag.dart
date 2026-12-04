@@ -1,27 +1,33 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/invoice.dart';
+import '../theme/rent_easy_theme.dart';
 
 class InvoiceStatusTag extends StatelessWidget {
-  const InvoiceStatusTag({super.key, required this.status});
+  const InvoiceStatusTag({
+    super.key,
+    required this.status,
+    this.compact = false,
+  });
 
   final InvoicePaymentStatus status;
+  final bool compact;
 
   (String, Color, Color) get _appearance => switch (status) {
     InvoicePaymentStatus.unpaid => (
       'Unpaid',
-      const Color(0xFFC62828),
-      const Color(0xFFFDECEA),
+      RentEasyTheme.onErrorContainer,
+      RentEasyTheme.errorContainer,
     ),
     InvoicePaymentStatus.partiallyPaid => (
-      'Partially paid',
-      const Color(0xFFB26A00),
-      const Color(0xFFFFF3E0),
+      compact ? 'Partial' : 'Partially paid',
+      RentEasyTheme.onInfoContainer,
+      RentEasyTheme.infoContainer,
     ),
     InvoicePaymentStatus.paid => (
       'Paid',
-      const Color(0xFF2E7D32),
-      const Color(0xFFE8F5E9),
+      RentEasyTheme.onSuccessContainer,
+      RentEasyTheme.successContainer,
     ),
   };
 
@@ -30,19 +36,19 @@ class InvoiceStatusTag extends StatelessWidget {
     final (label, foregroundColor, backgroundColor) = _appearance;
 
     return Container(
-      constraints: const BoxConstraints(minHeight: 34),
+      constraints: BoxConstraints(minHeight: compact ? 22 : 30),
       alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 9 : 12),
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
-        style: TextStyle(
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
           color: foregroundColor,
-          fontSize: 13,
-          fontWeight: FontWeight.bold,
+          fontSize: compact ? 10 : 12,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
