@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:src/widgets/vehicle_photo.dart';
 
 import '../../mock_data/vehicles.dart';
+import '../../theme/rent_easy_theme.dart';
 
 class EditVehicleScreen extends StatefulWidget {
   const EditVehicleScreen({super.key, required this.vehicle});
@@ -13,11 +14,6 @@ class EditVehicleScreen extends StatefulWidget {
 }
 
 class _EditVehicleScreenState extends State<EditVehicleScreen> {
-  static const Color navyBlue = Color(0xFF071957);
-  static const Color sectionGrey = Color(0xFFF1F1F5);
-  static const Color fieldGrey = Colors.white;
-  static const Color borderGrey = Color(0xFFB8B8BD);
-
   final _formKey = GlobalKey<FormState>();
 
   late final TextEditingController plateController;
@@ -85,7 +81,7 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: RentEasyTheme.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -101,12 +97,9 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
                         padding: const EdgeInsets.only(left: 4, bottom: 8),
                         child: Align(
                           alignment: Alignment.centerLeft,
-                          child: const Text(
+                          child: Text(
                             'Vehicle Photo',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: Theme.of(context).textTheme.titleSmall,
                           ),
                         ),
                       ),
@@ -141,9 +134,9 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
             onPressed: () => Navigator.pop(context),
           ),
           const SizedBox(width: 4),
-          const Text(
+          Text(
             'Edit Vehicle',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.headlineLarge,
           ),
         ],
       ),
@@ -161,7 +154,7 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
               controller: plateController,
               readOnly: true,
               decoration: fieldDecoration(null).copyWith(
-                fillColor: const Color(0xFFE9E9EC),
+                fillColor: RentEasyTheme.neutralContainer,
                 suffixIcon: const Icon(Icons.lock_outline, size: 18),
               ),
             ),
@@ -267,15 +260,16 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Text(
             title,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleSmall,
           ),
         ),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: sectionGrey,
-            borderRadius: BorderRadius.circular(20),
+            color: RentEasyTheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: RentEasyTheme.outline),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -303,7 +297,9 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: RentEasyTheme.muted,
+          ),
         ),
         const SizedBox(height: 6),
         field,
@@ -320,7 +316,10 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
       controller: controller,
       readOnly: true,
       decoration: fieldDecoration('dd/mm/yyyy').copyWith(
-        suffixIcon: const Icon(Icons.calendar_month, color: Colors.black87),
+        suffixIcon: const Icon(
+          Icons.calendar_month,
+          color: RentEasyTheme.muted,
+        ),
       ),
       validator: requiredValidator,
       onTap: () async {
@@ -345,26 +344,35 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
   }
 
   InputDecoration fieldDecoration(String? hint) {
-    OutlineInputBorder border(Color color, [double width = 1.5]) {
-      return OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: color, width: width),
-      );
-    }
-
     return InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+      hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+        color: RentEasyTheme.muted,
+      ),
       filled: true,
-      fillColor: fieldGrey,
+      fillColor: RentEasyTheme.surface,
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-      border: border(borderGrey),
-      enabledBorder: border(borderGrey),
-      focusedBorder: border(navyBlue, 2),
-      errorBorder: border(Colors.red.shade700),
-      focusedErrorBorder: border(Colors.red.shade700, 2),
-      errorStyle: const TextStyle(fontSize: 10),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: RentEasyTheme.outline),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: RentEasyTheme.outline),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: RentEasyTheme.primary, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: RentEasyTheme.error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: RentEasyTheme.error, width: 1.5),
+      ),
     );
   }
 
@@ -376,21 +384,10 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
           Expanded(
             flex: 1,
             child: SizedBox(
-              height: 52,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFD9D9DD),
-                  foregroundColor: Colors.black,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
+              height: 48,
+              child: OutlinedButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text(
-                  'Cancel',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                child: const Text('Cancel'),
               ),
             ),
           ),
@@ -398,21 +395,10 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
           Expanded(
             flex: 1,
             child: SizedBox(
-              height: 52,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: navyBlue,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
+              height: 48,
+              child: FilledButton(
                 onPressed: submit,
-                child: const Text(
-                  'Save',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                child: const Text('Save'),
               ),
             ),
           ),

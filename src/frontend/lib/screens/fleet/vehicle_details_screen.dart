@@ -4,6 +4,8 @@ import 'package:src/providers/fleet_provider.dart';
 import 'package:src/widgets/app_top_bar.dart';
 import 'package:src/widgets/vehicle_photo.dart';
 
+import '../../theme/rent_easy_theme.dart';
+import '../../theme/rent_easy_typography.dart';
 import '../ai_assistant/ai_assistant_screen.dart';
 import 'edit_vehicle_screen.dart';
 
@@ -14,8 +16,7 @@ class VehicleDetailsScreen extends StatelessWidget {
 
   final VehicleData vehicle;
 
-  static const Color sectionGrey = Color(0xFFF1F1F5);
-  static const Color _red = Color(0xFFB71C1C);
+  static const Color _red = RentEasyTheme.error;
   static const Color _orange = Color(0xFFD88935);
 
   @override
@@ -27,7 +28,7 @@ class VehicleDetailsScreen extends StatelessWidget {
     final (make, model) = _splitName(current.name);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: RentEasyTheme.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -59,7 +60,7 @@ class VehicleDetailsScreen extends StatelessWidget {
                         aspectRatio: 16 / 9,
                         child: VehiclePhoto(
                           path: current.photoPath,
-                          radius: 20,
+                          radius: 12,
                           iconSize: 48,
                           enlargeable: true,
                         ),
@@ -124,8 +125,7 @@ class VehicleDetailsScreen extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             _statusText(status),
-            style: TextStyle(
-              fontSize: 13,
+            style: RentEasyTypography.textTheme.labelMedium?.copyWith(
               fontWeight: FontWeight.w600,
               color: color,
             ),
@@ -140,41 +140,24 @@ class VehicleDetailsScreen extends StatelessWidget {
       children: [
         Expanded(
           child: SizedBox(
-            height: 50,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF071957),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
+            height: 48,
+            child: FilledButton(
               onPressed: () => _edit(context, current),
-              child: const Text(
-                'Edit',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
+              child: const Text('Edit'),
             ),
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: SizedBox(
-            height: 50,
+            height: 48,
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
                 foregroundColor: _red,
-                side: const BorderSide(color: _red, width: 1.5),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+                side: const BorderSide(color: _red),
               ),
               onPressed: () => _confirmRemove(context, current),
-              child: const Text(
-                'Delete',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
+              child: const Text('Delete'),
             ),
           ),
         ),
@@ -246,13 +229,16 @@ class VehicleDetailsScreen extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: sectionGrey,
-            borderRadius: BorderRadius.circular(20),
+            color: RentEasyTheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: RentEasyTheme.outline),
           ),
           child: records.isEmpty
               ? Text(
                   'No service records yet.',
-                  style: TextStyle(color: Colors.grey.shade700),
+                  style: RentEasyTypography.textTheme.bodyMedium?.copyWith(
+                    color: RentEasyTheme.muted,
+                  ),
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -278,22 +264,23 @@ class VehicleDetailsScreen extends StatelessWidget {
             children: [
               Text(
                 record.serviceType,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: RentEasyTypography.textTheme.titleSmall,
               ),
               const SizedBox(height: 4),
               Text(
                 '${record.startDate} · ${record.workshop}',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                style: RentEasyTypography.textTheme.bodySmall?.copyWith(
+                  color: RentEasyTheme.muted,
+                ),
               ),
             ],
           ),
         ),
         Text(
           'RM ${record.cost.toStringAsFixed(2)}',
-          style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+          style: RentEasyTypography.textTheme.bodySmall?.copyWith(
+            color: RentEasyTheme.muted,
+          ),
         ),
       ],
     );
@@ -307,10 +294,10 @@ class VehicleDetailsScreen extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              style: RentEasyTypography.textTheme.titleSmall,
             ),
           ),
-          ?trailing,
+          if (trailing != null) trailing,
         ],
       ),
     );
@@ -325,8 +312,9 @@ class VehicleDetailsScreen extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
-            color: sectionGrey,
-            borderRadius: BorderRadius.circular(20),
+            color: RentEasyTheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: RentEasyTheme.outline),
           ),
           child: Column(children: rows),
         ),
@@ -340,7 +328,9 @@ class VehicleDetailsScreen extends StatelessWidget {
       Text(
         value,
         textAlign: TextAlign.right,
-        style: const TextStyle(fontWeight: FontWeight.bold),
+        style: RentEasyTypography.textTheme.labelLarge?.copyWith(
+          color: RentEasyTheme.ink,
+        ),
       ),
     );
   }
@@ -351,7 +341,12 @@ class VehicleDetailsScreen extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(color: Colors.grey.shade700)),
+          Text(
+            label,
+            style: RentEasyTypography.textTheme.bodyMedium?.copyWith(
+              color: RentEasyTheme.muted,
+            ),
+          ),
           const SizedBox(width: 16),
           Flexible(child: value),
         ],
@@ -380,7 +375,9 @@ class VehicleDetailsScreen extends StatelessWidget {
           children: [
             TextSpan(
               text: _formatDate(date),
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: RentEasyTypography.textTheme.labelLarge?.copyWith(
+                color: RentEasyTheme.ink,
+              ),
             ),
             if (reminder != null)
               TextSpan(
