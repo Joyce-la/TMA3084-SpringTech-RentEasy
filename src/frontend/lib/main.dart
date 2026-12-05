@@ -37,7 +37,10 @@ class RentEasyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AssistantProvider()),
         ChangeNotifierProvider(
           create: (_) => useFleetApi
-              ? FleetProvider(apiClient: FleetApiClient(), loadFromApi: true)
+              ? FleetProvider(
+                  apiClient: FleetApiClient(),
+                  loadFromApi: true,
+                )
               : FleetProvider(),
         ),
         ChangeNotifierProvider(create: (_) => InvoiceProvider()),

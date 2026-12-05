@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../mock_data/vehicles.dart';
 import '../services/fleet_api_client.dart';
@@ -51,6 +52,14 @@ class FleetProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  Future<String> uploadVehiclePhoto(XFile file) {
+    final apiClient = _apiClient;
+    if (apiClient == null) {
+      throw const FleetApiException('Photo upload requires the Fleet API.');
+    }
+    return apiClient.uploadVehiclePhoto(file);
   }
 
   Future<VehicleData> getVehicleDetails(VehicleData vehicle) async {

@@ -22,9 +22,11 @@ Map<String, Object?>? parseVehicleRequest(Object? body) {
   final insuranceNo = _optionalText(body, 'insurance_no');
   final insuranceExpiryDate = _optionalDate(body, 'insurance_expiry_date');
   final roadTaxExpiryDate = _optionalDate(body, 'road_tax_expiry_date');
+  final photoUrl = _optionalUrl(body, 'photo_url');
   if (insuranceNo == _invalid ||
       insuranceExpiryDate == _invalid ||
-      roadTaxExpiryDate == _invalid) {
+      roadTaxExpiryDate == _invalid ||
+      photoUrl == _invalid) {
     return null;
   }
 
@@ -36,6 +38,7 @@ Map<String, Object?>? parseVehicleRequest(Object? body) {
     'insurance_no': insuranceNo,
     'insurance_expiry_date': insuranceExpiryDate,
     'road_tax_expiry_date': roadTaxExpiryDate,
+    'photo_url': photoUrl,
   };
 }
 
@@ -64,4 +67,15 @@ Object? _optionalDate(Map<String, dynamic> body, String key) {
   return '${date.year.toString().padLeft(4, '0')}-'
       '${date.month.toString().padLeft(2, '0')}-'
       '${date.day.toString().padLeft(2, '0')}';
+}
+
+Object? _optionalUrl(Map<String, dynamic> body, String key) {
+  final value = body[key];
+  if (value == null || value == '') return null;
+  if (value is! String) return _invalid;
+  final uri = Uri.tryParse(value);
+  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+    return _invalid;
+  }
+  return uri.toString();
 }

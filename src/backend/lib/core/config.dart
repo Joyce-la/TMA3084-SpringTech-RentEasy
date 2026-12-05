@@ -37,6 +37,16 @@ class AppConfig {
   static String get googleApplicationCredentials =>
       _env['GOOGLE_APPLICATION_CREDENTIALS'] ?? '';
 
+  /// Cloudinary product environment name.
+  static String get cloudinaryCloudName => _env['CLOUDINARY_CLOUD_NAME'] ?? '';
+
+  /// Cloudinary API key used for server-side image uploads.
+  static String get cloudinaryApiKey => _env['CLOUDINARY_API_KEY'] ?? '';
+
+  /// Cloudinary API secret; never expose this value to the Flutter client.
+  static String get cloudinaryApiSecret =>
+      _env['CLOUDINARY_API_SECRET'] ?? '';
+
   /// Maximum number of AI requests allowed per user per day.
   static int get aiDailyLimit =>
       int.tryParse(_env['AI_DAILY_LIMIT'] ?? '') ?? 50;

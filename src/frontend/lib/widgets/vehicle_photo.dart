@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:src/providers/fleet_provider.dart';
 
 class VehiclePhotoPicker extends StatelessWidget {
   const VehiclePhotoPicker({
@@ -16,12 +18,24 @@ class VehiclePhotoPicker extends StatelessWidget {
   static const Color _border = Color(0xFFB8B8BD);
 
   Future<void> _pick(BuildContext context, ImageSource source) async {
+    final fleetProvider = context.read<FleetProvider>();
     final file = await ImagePicker().pickImage(
       source: source,
       maxWidth: 1280,
       imageQuality: 85,
     );
-    if (file != null) onChanged(file.path);
+    if (file == null || !context.mounted) return;
+
+    try {
+      final url = await fleetProvider.uploadVehiclePhoto(file);
+      if (!context.mounted) return;
+      onChanged(url);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Photo upload failed: $error')),
+      );
+    }
   }
 
   void _showOptions(BuildContext context) {
@@ -88,8 +102,8 @@ class VehiclePhotoPicker extends StatelessWidget {
               ? Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.file(
-                      File(path!),
+                    Image(
+                      image: _photoImageProvider(path!),
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => _placeholder(),
                     ),
@@ -183,8 +197,8 @@ class VehiclePhoto extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: path == null
           ? fallback
-          : Image.file(
-              File(path!),
+          : Image(
+              image: _photoImageProvider(path!),
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => fallback,
             ),
@@ -213,7 +227,10 @@ void showVehiclePhotoViewer(BuildContext context, String path) {
                 minScale: 1,
                 maxScale: 4,
                 child: Center(
-                  child: Image.file(File(path), fit: BoxFit.contain),
+                  child: Image(
+                    image: _photoImageProvider(path),
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ),
             ),
@@ -231,4 +248,12 @@ void showVehiclePhotoViewer(BuildContext context, String path) {
       ),
     ),
   );
+}
+
+ImageProvider<Object> _photoImageProvider(String path) {
+  final uri = Uri.tryParse(path);
+  if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
+    return NetworkImage(path);
+  }
+  return FileImage(File(path));
 }

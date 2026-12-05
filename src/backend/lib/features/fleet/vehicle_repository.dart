@@ -14,6 +14,7 @@ class VehicleRepository {
     insurance_no,
     insurance_expiry_date,
     road_tax_expiry_date,
+    photo_url,
     created_at,
     updated_at
   ''';
@@ -82,10 +83,10 @@ class VehicleRepository {
       '''
       INSERT INTO vehicles (
         plate_no, model, category, status, insurance_no,
-        insurance_expiry_date, road_tax_expiry_date
+        insurance_expiry_date, road_tax_expiry_date, photo_url
       ) VALUES (
         :plate_no, :model, :category, :status, :insurance_no,
-        :insurance_expiry_date, :road_tax_expiry_date
+        :insurance_expiry_date, :road_tax_expiry_date, :photo_url
       )
       ''',
       vehicle,
@@ -104,7 +105,8 @@ class VehicleRepository {
           status = :status,
           insurance_no = :insurance_no,
           insurance_expiry_date = :insurance_expiry_date,
-          road_tax_expiry_date = :road_tax_expiry_date
+          road_tax_expiry_date = :road_tax_expiry_date,
+          photo_url = :photo_url
       WHERE vehicle_id = :id
       ''',
       {...vehicle, 'id': id},

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 
 import '../models/vehicle.dart';
 
@@ -77,10 +78,28 @@ class FleetApiClient {
     await _request('DELETE', '/vehicles/$id');
   }
 
+  Future<String> uploadVehiclePhoto(XFile file) async {
+    final data = await _request(
+      'POST',
+      '/vehicles/photo',
+      body: {
+        'filename': file.name,
+        'image_base64': base64Encode(await file.readAsBytes()),
+      },
+      timeout: const Duration(seconds: 60),
+    );
+    final photoUrl = _asMap(data)['photo_url']?.toString();
+    if (photoUrl == null || photoUrl.isEmpty) {
+      throw const FleetApiException('The photo upload response is invalid.');
+    }
+    return photoUrl;
+  }
+
   Future<Object?> _request(
     String method,
     String path, {
     Map<String, Object?>? body,
+    Duration timeout = const Duration(seconds: 15),
   }) async {
     final headers = <String, String>{'Accept': 'application/json'};
     if (body != null) headers['Content-Type'] = 'application/json';
@@ -95,19 +114,19 @@ class FleetApiClient {
       'GET' =>
         await _client
             .get(uri, headers: headers)
-            .timeout(const Duration(seconds: 15)),
+            .timeout(timeout),
       'POST' =>
         await _client
             .post(uri, headers: headers, body: encodedBody)
-            .timeout(const Duration(seconds: 15)),
+            .timeout(timeout),
       'PUT' =>
         await _client
             .put(uri, headers: headers, body: encodedBody)
-            .timeout(const Duration(seconds: 15)),
+            .timeout(timeout),
       'DELETE' =>
         await _client
             .delete(uri, headers: headers)
-            .timeout(const Duration(seconds: 15)),
+            .timeout(timeout),
       _ => throw ArgumentError.value(method, 'method'),
     };
 
@@ -135,6 +154,7 @@ class FleetApiClient {
     'insurance_no': vehicle.insuranceNumber,
     'insurance_expiry_date': _dateOnly(vehicle.insuranceExpiry),
     'road_tax_expiry_date': _dateOnly(vehicle.roadTaxExpiry),
+    'photo_url': _isRemotePhoto(vehicle.photoPath) ? vehicle.photoPath : null,
   };
 
   VehicleData _vehicleFromJson(Map<String, dynamic> json) {
@@ -159,7 +179,14 @@ class FleetApiClient {
       roadTaxExpiry: _parseDate(json['road_tax_expiry_date']),
       maintenanceRecords: maintenance,
       serviceCount: _toInt(json['service_count']),
+      photoPath: json['photo_url']?.toString(),
     );
+  }
+
+  static bool _isRemotePhoto(String? value) {
+    if (value == null) return false;
+    final uri = Uri.tryParse(value);
+    return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
   }
 
   MaintenanceData _maintenanceFromJson(Map<String, dynamic> json) {
