@@ -128,6 +128,33 @@ void main() {
     expect(actionTapped, isTrue);
   });
 
+  testWidgets('Invoice screen searches and filters invoices', (tester) async {
+    await tester.pumpWidget(const RentEasyApp());
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('Operational Overview'), findsOneWidget);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      0,
+    );
+    await tester.tap(find.text('Payment'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(InvoiceScreen), findsOneWidget);
+    expect(find.text('Payments'), findsOneWidget);
+    expect(find.text('Payment'), findsOneWidget);
+    expect(find.text('INV-20261110-001'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('invoice-filter-unpaid')));
+    await tester.pumpAndSettle();
+    expect(find.text('Grace Ling'), findsOneWidget);
+    expect(find.text('Kevin Lim'), findsNothing);
+
+    await tester.enterText(find.byKey(const Key('invoice-search')), 'INV-2026');
+    await tester.pumpAndSettle();
+    expect(find.text('Grace Ling'), findsOneWidget);
+  });
+
   testWidgets('Invoice list filters and searches injected invoices', (
     tester,
   ) async {
