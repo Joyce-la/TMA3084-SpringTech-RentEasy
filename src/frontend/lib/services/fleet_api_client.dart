@@ -111,10 +111,7 @@ class FleetApiClient {
     final uri = Uri.parse('${_baseUrl.replaceFirst(RegExp(r'/$'), '')}$path');
     final encodedBody = body == null ? null : jsonEncode(body);
     final response = switch (method) {
-      'GET' =>
-        await _client
-            .get(uri, headers: headers)
-            .timeout(timeout),
+      'GET' => await _client.get(uri, headers: headers).timeout(timeout),
       'POST' =>
         await _client
             .post(uri, headers: headers, body: encodedBody)
@@ -123,10 +120,7 @@ class FleetApiClient {
         await _client
             .put(uri, headers: headers, body: encodedBody)
             .timeout(timeout),
-      'DELETE' =>
-        await _client
-            .delete(uri, headers: headers)
-            .timeout(timeout),
+      'DELETE' => await _client.delete(uri, headers: headers).timeout(timeout),
       _ => throw ArgumentError.value(method, 'method'),
     };
 

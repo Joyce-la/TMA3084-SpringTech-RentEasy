@@ -32,9 +32,8 @@ class VehiclePhotoPicker extends StatelessWidget {
       onChanged(url);
     } catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Photo upload failed: $error')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Photo upload failed: $error')));
     }
   }
 

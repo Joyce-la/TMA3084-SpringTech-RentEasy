@@ -239,10 +239,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
+          child: Text(title, style: Theme.of(context).textTheme.titleSmall),
         ),
         Container(
           width: double.infinity,
@@ -279,9 +276,8 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
       children: [
         Text(
           label,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: RentEasyTheme.muted,
-          ),
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: RentEasyTheme.muted),
         ),
         const SizedBox(height: 6),
         field,
@@ -297,10 +293,10 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
       controller: controller,
       readOnly: true,
       decoration: fieldDecoration('dd/mm/yyyy').copyWith(
-      suffixIcon: const Icon(
-        Icons.calendar_month,
-        color: RentEasyTheme.muted,
-      ),
+        suffixIcon: const Icon(
+          Icons.calendar_month,
+          color: RentEasyTheme.muted,
+        ),
       ),
       validator: requiredValidator,
       onTap: () async {
@@ -323,9 +319,8 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
   InputDecoration fieldDecoration(String? hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-        color: RentEasyTheme.muted,
-      ),
+      hintStyle: Theme.of(context).textTheme.bodyMedium
+          ?.copyWith(color: RentEasyTheme.muted),
       filled: true,
       fillColor: RentEasyTheme.surface,
       isDense: true,
@@ -375,10 +370,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
             flex: 1,
             child: SizedBox(
               height: 48,
-              child: FilledButton(
-                onPressed: submit,
-                child: const Text('Add'),
-              ),
+              child: FilledButton(onPressed: submit, child: const Text('Add')),
             ),
           ),
         ],

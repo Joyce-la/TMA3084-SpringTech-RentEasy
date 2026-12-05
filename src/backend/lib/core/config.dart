@@ -44,8 +44,7 @@ class AppConfig {
   static String get cloudinaryApiKey => _env['CLOUDINARY_API_KEY'] ?? '';
 
   /// Cloudinary API secret; never expose this value to the Flutter client.
-  static String get cloudinaryApiSecret =>
-      _env['CLOUDINARY_API_SECRET'] ?? '';
+  static String get cloudinaryApiSecret => _env['CLOUDINARY_API_SECRET'] ?? '';
 
   /// Maximum number of AI requests allowed per user per day.
   static int get aiDailyLimit =>

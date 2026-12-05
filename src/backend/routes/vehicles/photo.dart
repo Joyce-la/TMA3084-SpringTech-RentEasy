@@ -63,27 +63,30 @@ Future<Response> onRequest(RequestContext context) async {
   }
 
   try {
-    final request = http.MultipartRequest(
-      'POST',
-      Uri.https(
-        'api.cloudinary.com',
-        '/v1_1/$cloudName/image/upload',
-      ),
-    )
-      ..headers['Authorization'] =
-          'Basic ${base64Encode(utf8.encode('$apiKey:$apiSecret'))}'
-      ..fields['folder'] = 'renteasy/vehicles'
-      ..files.add(
-        http.MultipartFile.fromBytes(
-          'file',
-          photoBytes,
-          filename: filename,
-        ),
-      );
+    final request =
+        http.MultipartRequest(
+            'POST',
+            Uri.https(
+              'api.cloudinary.com',
+              '/v1_1/$cloudName/image/upload',
+            ),
+          )
+          ..headers['Authorization'] =
+              'Basic ${base64Encode(utf8.encode('$apiKey:$apiSecret'))}'
+          ..fields['folder'] = 'renteasy/vehicles'
+          ..files.add(
+            http.MultipartFile.fromBytes(
+              'file',
+              photoBytes,
+              filename: filename,
+            ),
+          );
 
-    final streamedResponse = await _httpClient.send(request).timeout(
-      const Duration(seconds: 45),
-    );
+    final streamedResponse = await _httpClient
+        .send(request)
+        .timeout(
+          const Duration(seconds: 45),
+        );
     final response = await http.Response.fromStream(streamedResponse);
     final responseBody = jsonDecode(response.body);
     if (response.statusCode < 200 || response.statusCode >= 300) {
