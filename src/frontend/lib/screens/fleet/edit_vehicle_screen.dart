@@ -26,8 +26,8 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
   late final List<String> vehicleTypes;
   late String selectedType;
   late VehicleStatus selectedStatus;
-  late DateTime insuranceExpiry;
-  late DateTime roadTaxExpiry;
+  DateTime? insuranceExpiry;
+  DateTime? roadTaxExpiry;
   String? photoPath;
 
   @override
@@ -45,10 +45,10 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
     modelController = TextEditingController(text: model);
     policyController = TextEditingController(text: v.insuranceNumber);
     insuranceDateController = TextEditingController(
-      text: formatDate(v.insuranceExpiry),
+      text: v.insuranceExpiry == null ? '' : formatDate(v.insuranceExpiry!),
     );
     roadTaxDateController = TextEditingController(
-      text: formatDate(v.roadTaxExpiry),
+      text: v.roadTaxExpiry == null ? '' : formatDate(v.roadTaxExpiry!),
     );
 
     vehicleTypes = [
@@ -258,10 +258,7 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
+          child: Text(title, style: Theme.of(context).textTheme.titleSmall),
         ),
         Container(
           width: double.infinity,
@@ -297,9 +294,8 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
       children: [
         Text(
           label,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: RentEasyTheme.muted,
-          ),
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: RentEasyTheme.muted),
         ),
         const SizedBox(height: 6),
         field,
@@ -309,7 +305,7 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
 
   Widget buildDateField({
     required TextEditingController controller,
-    required DateTime Function() current,
+    required DateTime? Function() current,
     required ValueChanged<DateTime> onPicked,
   }) {
     return TextFormField(
@@ -324,7 +320,7 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
       validator: requiredValidator,
       onTap: () async {
         final now = DateTime.now();
-        final existing = current();
+        final existing = current() ?? now;
         final earliest = DateTime(now.year - 1);
         final picked = await showDatePicker(
           context: context,
@@ -346,9 +342,8 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
   InputDecoration fieldDecoration(String? hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-        color: RentEasyTheme.muted,
-      ),
+      hintStyle: Theme.of(context).textTheme.bodyMedium
+          ?.copyWith(color: RentEasyTheme.muted),
       filled: true,
       fillColor: RentEasyTheme.surface,
       isDense: true,
@@ -396,10 +391,7 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
             flex: 1,
             child: SizedBox(
               height: 48,
-              child: FilledButton(
-                onPressed: submit,
-                child: const Text('Save'),
-              ),
+              child: FilledButton(onPressed: submit, child: const Text('Save')),
             ),
           ),
         ],
@@ -412,6 +404,7 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
 
     final original = widget.vehicle;
     final updated = VehicleData(
+      vehicleId: original.vehicleId,
       photoPath: photoPath,
       plateNumber: original.plateNumber,
       name: '${makeController.text.trim()} ${modelController.text.trim()}',
@@ -422,6 +415,7 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
       insuranceExpiry: insuranceExpiry,
       roadTaxExpiry: roadTaxExpiry,
       maintenanceRecords: original.maintenanceRecords,
+      serviceCount: original.serviceCount,
     );
 
     Navigator.pop(context, updated);

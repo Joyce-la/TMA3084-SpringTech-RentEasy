@@ -63,7 +63,31 @@ class _FleetScreenState extends State<FleetScreen> {
             const SizedBox(height: 12),
 
             Expanded(
-              child: list.isEmpty
+              child: fleet.isLoading && fleet.vehicles.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : fleet.errorMessage != null && fleet.vehicles.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              fleet.errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: RentEasyTheme.muted),
+                            ),
+                            const SizedBox(height: 12),
+                            FilledButton.tonal(
+                              onPressed: fleet.refresh,
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : list.isEmpty
                   ? Center(
                       child: Text(
                         'No vehicles found.',
@@ -86,13 +110,7 @@ class _FleetScreenState extends State<FleetScreen> {
                           taxExpiryDays: _daysUntil(v.roadTaxExpiry),
                           insuranceExpiryDays: _daysUntil(v.insuranceExpiry),
                           photoPath: v.photoPath,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  VehicleDetailsScreen(vehicle: v),
-                            ),
-                          ),
+                          onTap: () => _openVehicleDetails(context, fleet, v),
                         );
                       },
                     ),
@@ -109,14 +127,19 @@ class _FleetScreenState extends State<FleetScreen> {
           );
 
           if (newVehicle != null) {
-            fleet.addVehicle(newVehicle);
-
-            if (!context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('${newVehicle.plateNumber} added to fleet.'),
-              ),
-            );
+            try {
+              await fleet.addVehicle(newVehicle);
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('${newVehicle.plateNumber} added to fleet.'),
+                ),
+              );
+            } catch (error) {
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(error.toString())));
+            }
           }
         },
         backgroundColor: RentEasyTheme.primary,
@@ -133,16 +156,12 @@ class _FleetScreenState extends State<FleetScreen> {
       child: TextField(
         controller: _searchController,
         onChanged: fleet.setSearchQuery,
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-          fontSize: 13,
-          color: RentEasyTheme.ink,
-        ),
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(fontSize: 13, color: RentEasyTheme.ink),
         decoration: InputDecoration(
           hintText: 'Search plate, make or model',
-          hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            fontSize: 13,
-            color: RentEasyTheme.muted,
-          ),
+          hintStyle: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontSize: 13, color: RentEasyTheme.muted),
           prefixIcon: const Icon(Icons.search, color: RentEasyTheme.muted),
           filled: true,
           fillColor: RentEasyTheme.surface,
@@ -189,8 +208,30 @@ class _FleetScreenState extends State<FleetScreen> {
     );
   }
 
+  Future<void> _openVehicleDetails(
+    BuildContext context,
+    FleetProvider fleet,
+    VehicleData vehicle,
+  ) async {
+    try {
+      final detailedVehicle = await fleet.getVehicleDetails(vehicle);
+      if (!context.mounted) return;
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => VehicleDetailsScreen(vehicle: detailedVehicle),
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
   // Whole days from today to [date], ignoring the time of day.
-  int _daysUntil(DateTime date) {
+  int? _daysUntil(DateTime? date) {
+    if (date == null) return null;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final target = DateTime(date.year, date.month, date.day);

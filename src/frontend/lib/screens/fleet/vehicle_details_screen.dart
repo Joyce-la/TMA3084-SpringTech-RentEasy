@@ -172,10 +172,17 @@ class VehicleDetailsScreen extends StatelessWidget {
     );
     if (updated == null || !context.mounted) return;
 
-    context.read<FleetProvider>().updateVehicle(updated);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('${updated.plateNumber} updated.')));
+    try {
+      await context.read<FleetProvider>().updateVehicle(updated);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${updated.plateNumber} updated.')),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString())));
+    }
   }
 
   Future<void> _confirmRemove(BuildContext context, VehicleData current) async {
@@ -211,7 +218,13 @@ class VehicleDetailsScreen extends StatelessWidget {
     if (confirmed != true || !context.mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
-    context.read<FleetProvider>().removeVehicle(current.plateNumber);
+    try {
+      await context.read<FleetProvider>().removeVehicle(current.plateNumber);
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.toString())));
+      return;
+    }
+    if (!context.mounted) return;
     Navigator.pop(context);
     messenger.showSnackBar(
       SnackBar(content: Text('${current.plateNumber} deleted.')),
@@ -292,12 +305,9 @@ class VehicleDetailsScreen extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              title,
-              style: RentEasyTypography.textTheme.titleSmall,
-            ),
+            child: Text(title, style: RentEasyTypography.textTheme.titleSmall),
           ),
-          if (trailing != null) trailing,
+          ?trailing,
         ],
       ),
     );
@@ -355,7 +365,18 @@ class VehicleDetailsScreen extends StatelessWidget {
   }
 
   // Expiry date, with a coloured reminder when it is within 30 days.
-  Widget _expiryRow(String label, DateTime date) {
+  Widget _expiryRow(String label, DateTime? date) {
+    if (date == null) {
+      return _rowWidget(
+        label,
+        Text(
+          '-',
+          style: RentEasyTypography.textTheme.labelLarge?.copyWith(
+            color: RentEasyTheme.ink,
+          ),
+        ),
+      );
+    }
     final days = _daysUntil(date);
     final color = days <= 7 ? _red : _orange;
     final reminder = days > 30
