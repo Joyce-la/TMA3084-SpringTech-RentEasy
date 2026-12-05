@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:src/widgets/vehicle_photo.dart';
 
+import '../theme/rent_easy_theme.dart';
+import '../theme/rent_easy_typography.dart';
+
 class VehicleCard extends StatelessWidget {
   const VehicleCard({
     super.key,
@@ -78,7 +81,9 @@ class VehicleCard extends StatelessWidget {
     final showTax = label != null && days != null;
     final taxUrgent = days != null && days <= 7;
 
-    final infoColor = taxUrgent ? _red : (showTax ? _orange : Colors.black87);
+    final infoColor = taxUrgent
+        ? _red
+        : (showTax ? _orange : RentEasyTheme.neutralInk);
     final iconColor = taxUrgent
         ? _red
         : (showTax ? _orange : Colors.grey.shade600);
@@ -90,27 +95,17 @@ class VehicleCard extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
-      color: Colors.white,
-      elevation: 1,
+      color: RentEasyTheme.surface,
+      elevation: 0,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE7E8EC)),
+        side: const BorderSide(color: RentEasyTheme.outline),
       ),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Container(
-                width: 5,
-                decoration: BoxDecoration(
-                  color: _statusColor,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
               child: VehiclePhoto(
@@ -136,10 +131,8 @@ class VehicleCard extends StatelessWidget {
                               plate,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(color: RentEasyTheme.ink),
                             ),
                           ),
                           _StatusPill(
@@ -154,9 +147,8 @@ class VehicleCard extends StatelessWidget {
                         '$name · $type',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey.shade800,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: RentEasyTheme.neutralInk,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -176,11 +168,13 @@ class VehicleCard extends StatelessWidget {
                               infoText,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: infoColor,
-                                fontWeight: showTax ? FontWeight.w600 : null,
-                              ),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: infoColor,
+                                    fontWeight: showTax
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                  ),
                             ),
                           ),
                         ],
@@ -223,8 +217,7 @@ class _StatusPill extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 12,
+            style: RentEasyTypography.textTheme.labelMedium?.copyWith(
               fontWeight: FontWeight.w600,
               color: color,
             ),
