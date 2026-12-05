@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/deposit.dart';
+import '../theme/rent_easy_theme.dart';
+import '../theme/rent_easy_typography.dart';
 import 'deposit_status_tag.dart';
 
 export '../models/deposit.dart' show DepositStatus;
@@ -18,8 +20,6 @@ class DepositCard extends StatelessWidget {
     this.onPrimaryAction,
   });
 
-  static const Color navyBlue = Color(0xFF071957);
-
   final String invoiceNumber;
   final String customerName;
   final String plateNumber;
@@ -35,143 +35,128 @@ class DepositCard extends StatelessWidget {
     _ => null,
   };
 
-  Color get accentColor => switch (status) {
-    DepositStatus.eligibleToRefund => const Color(0xFF2E7D32),
-    DepositStatus.checking => const Color(0xFFE08A1E),
-    _ => const Color(0xFF8A8D99),
-  };
-
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final showAction = primaryActionLabel != null && onPrimaryAction != null;
 
     return Card(
       margin: EdgeInsets.zero,
-      elevation: 1,
-      color: Colors.white,
+      elevation: 0,
+      color: RentEasyTheme.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE2E5EF)),
+        side: const BorderSide(color: RentEasyTheme.outline),
       ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(width: 6, color: accentColor),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Row 1: invoice no.
-                    Text(
-                      invoiceNumber,
-                      style: const TextStyle(
-                        color: Colors.blue,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
+            // Row 1: invoice no.
+            Text(
+              invoiceNumber,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: RentEasyTypography.code.copyWith(
+                color: RentEasyTheme.primary,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 4),
 
-                    // Row 2: customer · plate + status tag
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  customerName,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                child: Text(
-                                  ' · $plateNumber',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        DepositStatusTag(status: status),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Divider(height: 1, color: Colors.grey.shade300),
-                    const SizedBox(height: 10),
-
-                    // Row 3: deposit (left) + note (right)
-                    Row(
-                      children: [
-                        Text(
-                          'Deposit RM ${collectedAmount.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                            fontSize: 13,
+            // Row 2: customer · plate + status tag
+            Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          customerName,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleMedium?.copyWith(
+                            color: RentEasyTheme.ink,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            statusDetail,
-                            textAlign: TextAlign.right,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey.shade700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    if (showAction) ...[
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 44,
-                        child: OutlinedButton(
-                          onPressed: onPrimaryAction,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: navyBlue,
-                            backgroundColor:
-                                status == DepositStatus.eligibleToRefund
-                                ? navyBlue
-                                : Colors.white,
-                            side: const BorderSide(color: navyBlue),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: Text(
-                            primaryActionLabel!,
-                            style: TextStyle(
-                              color: status == DepositStatus.eligibleToRefund
-                                  ? Colors.white
-                                  : navyBlue,
-                              fontWeight: FontWeight.w700,
-                            ),
+                      ),
+                      Flexible(
+                        child: Text(
+                          ' · $plateNumber',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: RentEasyTheme.neutralInk,
                           ),
                         ),
                       ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                DepositStatusTag(status: status),
+              ],
             ),
+            const SizedBox(height: 8),
+            Divider(height: 1, color: RentEasyTheme.outline),
+            const SizedBox(height: 10),
+
+            // Row 3: deposit (left) + note (right)
+            Row(
+              children: [
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: 'Deposit ',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: RentEasyTheme.muted,
+                        ),
+                      ),
+                      TextSpan(
+                        text: 'RM ${collectedAmount.toStringAsFixed(2)}',
+                        style: RentEasyTypography.heroAmount.copyWith(
+                          color: RentEasyTheme.ink,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    statusDetail,
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: RentEasyTheme.neutralInk,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            if (showAction) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: status == DepositStatus.eligibleToRefund
+                    ? ElevatedButton(
+                        onPressed: onPrimaryAction,
+                        child: Text(primaryActionLabel!),
+                      )
+                    : OutlinedButton(
+                        onPressed: onPrimaryAction,
+                        child: Text(primaryActionLabel!),
+                      ),
+              ),
+            ],
           ],
         ),
       ),
