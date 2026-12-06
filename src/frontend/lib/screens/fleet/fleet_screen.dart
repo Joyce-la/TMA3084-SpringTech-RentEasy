@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:src/providers/fleet_provider.dart';
 import 'package:src/widgets/app_top_bar.dart';
 import 'package:src/widgets/vehicle_card.dart';
+import 'package:src/widgets/owner_staff_toggle.dart';
 
 import '../../mock_data/vehicles.dart';
 import '../ai_assistant/ai_assistant_screen.dart';
@@ -19,7 +20,6 @@ class FleetScreen extends StatefulWidget {
 class _FleetScreenState extends State<FleetScreen> {
   static const Color navyBlue = Color(0xFF071957);
 
-  // Only holds the text box; all other state lives in FleetProvider.
   late final TextEditingController _searchController;
 
   @override
@@ -43,7 +43,6 @@ class _FleetScreenState extends State<FleetScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -53,6 +52,13 @@ class _FleetScreenState extends State<FleetScreen> {
               AppTopBar(
                 title: 'Fleet',
                 onAssistantTap: () => AiAssistantScreen.open(context),
+              ),
+
+              const SizedBox(height: 12),
+
+              const Align(
+                alignment: Alignment.centerRight,
+                child: OwnerStaffToggle(),
               ),
 
               const SizedBox(height: 12),
@@ -103,7 +109,6 @@ class _FleetScreenState extends State<FleetScreen> {
           ),
         ),
       ),
-
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: navyBlue,
         foregroundColor: Colors.white,
@@ -191,10 +196,7 @@ class _FleetScreenState extends State<FleetScreen> {
                   color: selected ? Colors.white : Colors.grey.shade700,
                 ),
               ),
-
               const SizedBox(width: 6),
-
-              // Count badge
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
@@ -217,7 +219,6 @@ class _FleetScreenState extends State<FleetScreen> {
     );
   }
 
-  // Whole days from today to [date], ignoring the time of day.
   int _daysUntil(DateTime date) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
