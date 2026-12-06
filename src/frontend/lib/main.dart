@@ -13,6 +13,8 @@ import 'package:src/providers/fleet_provider.dart';
 import 'package:src/providers/deposit_provider.dart';
 import 'package:src/providers/invoice_provider.dart';
 import 'package:src/providers/maintenance_provider.dart';
+import 'package:src/providers/staff_provider.dart';
+import 'package:src/providers/user_role_provider.dart';
 import 'package:src/theme/rent_easy_theme.dart';
 
 void main() {
@@ -33,6 +35,8 @@ class RentEasyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => InvoiceProvider()),
         ChangeNotifierProvider(create: (_) => DepositProvider()),
         ChangeNotifierProvider(create: (_) => MaintenanceProvider()),
+        ChangeNotifierProvider(create: (_) => StaffProvider()),
+        ChangeNotifierProvider(create: (_) => UserRoleProvider()),
       ],
       child: MaterialApp(
         title: 'RentEasy',

@@ -5,6 +5,7 @@ import '../models/vehicle.dart';
 import '../providers/fleet_provider.dart';
 import '../providers/invoice_provider.dart';
 import '../widgets/app_top_bar.dart';
+import '../widgets/owner_staff_toggle.dart';
 
 import 'fleet/fleet_screen.dart';
 import 'fleet/add_vehicle_screen.dart';
@@ -53,7 +54,14 @@ class HomeScreen extends StatelessWidget {
                     onAssistantTap: () => AiAssistantScreen.open(context),
                     onProfileTap: () => _showComingSoon(context, 'Profile'),
                   ),
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 20),
+
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: OwnerStaffToggle(),
+                  ),
+
+                  const SizedBox(height: 24),
 
                   _sectionTitle('Operational Overview'),
                   const SizedBox(height: 16),

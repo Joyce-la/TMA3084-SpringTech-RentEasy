@@ -5,6 +5,7 @@ import '../../theme/rent_easy_theme.dart';
 import '../../widgets/app_top_bar.dart';
 import '../../widgets/deposit_card.dart';
 import '../../widgets/status_filter_chip.dart' as app_widgets;
+import '../../widgets/owner_staff_toggle.dart';
 import '../../providers/deposit_provider.dart';
 import 'invoice_screen.dart';
 import 'payments_screen_components.dart';
@@ -103,6 +104,14 @@ class _DepositScreenState extends State<DepositScreen> {
                 onProfileTap: () => _showMessage('Profile'),
               ),
             ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: OwnerStaffToggle(),
+              ),
+            ),
+            const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: buildPaymentsSectionTabs(

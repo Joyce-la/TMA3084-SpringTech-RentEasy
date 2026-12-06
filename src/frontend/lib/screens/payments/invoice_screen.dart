@@ -6,6 +6,7 @@ import '../../theme/rent_easy_theme.dart';
 import '../../widgets/app_top_bar.dart';
 import '../../widgets/invoice_card.dart';
 import '../../widgets/status_filter_chip.dart';
+import '../../widgets/owner_staff_toggle.dart';
 import 'deposit_screen.dart';
 import 'invoice_detail_screen.dart';
 import 'payments_screen_components.dart';
@@ -39,6 +40,14 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 onProfileTap: () => _showMessage('Profile'),
               ),
             ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: OwnerStaffToggle(),
+              ),
+            ),
+            const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: buildPaymentsSectionTabs(
