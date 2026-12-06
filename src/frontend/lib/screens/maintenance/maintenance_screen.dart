@@ -5,6 +5,7 @@ import 'package:src/models/maintenance_record.dart';
 import 'package:src/screens/maintenance/maintenance_details_screen.dart';
 import 'package:src/screens/maintenance/maintenance_form_screen.dart';
 import 'package:src/widgets/maintenance_card.dart';
+import 'package:src/widgets/owner_staff_toggle.dart';
 
 class MaintenanceScreen extends StatelessWidget {
   const MaintenanceScreen({super.key});
@@ -18,6 +19,13 @@ class MaintenanceScreen extends StatelessWidget {
 
     return Column(
       children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(24, 10, 24, 8),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: OwnerStaffToggle(),
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 10, 24, 8),
           child: SizedBox(
