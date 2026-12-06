@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:src/screens/ai_assistant/ai_assistant_screen.dart';
+import 'package:src/screens/profile/profile_screen.dart';
 import 'package:src/widgets/app_top_bar.dart';
 import 'package:src/widgets/owner_staff_toggle.dart';
 
@@ -31,7 +32,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
               child: AppTopBar(
                 title: showMaintenance ? 'Maintenance' : 'Reports',
                 onAssistantTap: () => AiAssistantScreen.open(context),
-                onProfileTap: () => _showMessage('Profile'),
+                onProfileTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                  );
+                },
                 roleToggle: const OwnerStaffToggle(),
               ),
             ),
@@ -84,10 +90,5 @@ class _ReportsScreenState extends State<ReportsScreen> {
         ),
       ),
     );
-  }
-
-  void _showMessage(String label) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('$label is not available yet.')));
   }
 }

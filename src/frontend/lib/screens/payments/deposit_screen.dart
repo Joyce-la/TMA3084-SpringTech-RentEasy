@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:src/screens/profile/profile_screen.dart';
 
 import '../../theme/rent_easy_theme.dart';
 import '../../widgets/app_top_bar.dart';
@@ -103,7 +104,12 @@ class _DepositScreenState extends State<DepositScreen> {
                 title: 'Payments',
                 titleSuffix: '${depositProvider.deposits.length} Deposits',
                 onAssistantTap: () => AiAssistantScreen.open(context),
-                onProfileTap: () => _showMessage('Profile'),
+                onProfileTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                  );
+                },
                 roleToggle: const OwnerStaffToggle(),
               ),
             ),
@@ -276,12 +282,6 @@ class _DepositScreenState extends State<DepositScreen> {
       count: count,
       selected: selected,
       onSelected: () => depositProvider.setSelectedStatus(status),
-    );
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$message action is not available yet.')),
     );
   }
 

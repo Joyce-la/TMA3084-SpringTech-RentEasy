@@ -14,6 +14,8 @@ import 'payments/invoice_screen.dart';
 import 'payments/deposit_screen.dart';
 import 'ai_assistant/ai_assistant_screen.dart';
 
+import 'package:src/screens/profile/profile_screen.dart';
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -52,7 +54,14 @@ class HomeScreen extends StatelessWidget {
                   AppTopBar(
                     title: 'Dashboard',
                     onAssistantTap: () => AiAssistantScreen.open(context),
-                    onProfileTap: () => _showComingSoon(context, 'Profile'),
+                    onProfileTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ProfileScreen(),
+                        ),
+                      );
+                    },
                     roleToggle: const OwnerStaffToggle(),
                   ),
                   const SizedBox(height: 24),

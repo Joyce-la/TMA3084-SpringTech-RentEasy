@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:src/screens/profile/profile_screen.dart';
 
 import '../../providers/invoice_provider.dart';
 import '../../theme/rent_easy_theme.dart';
@@ -39,7 +40,12 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 title: 'Payments',
                 titleSuffix: '${invoiceProvider.invoices.length} Invoices',
                 onAssistantTap: () => AiAssistantScreen.open(context),
-                onProfileTap: () => _showMessage('Profile'),
+                onProfileTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                  );
+                },
                 roleToggle: const OwnerStaffToggle(),
               ),
             ),

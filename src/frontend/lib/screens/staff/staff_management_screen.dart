@@ -10,6 +10,44 @@ import 'edit_staff_screen.dart';
 class StaffManagementScreen extends StatelessWidget {
   const StaffManagementScreen({super.key});
 
+  Future<void> _confirmDelete(BuildContext context, Staff member) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Staff Member'),
+        content: Text('Are you sure you want to delete ${member.name}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    final success = context.read<StaffProvider>().removeStaff(member.id);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? '${member.name} has been deleted.'
+              : 'Unable to delete staff member.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final staffProvider = context.watch<StaffProvider>();
@@ -93,6 +131,9 @@ class StaffManagementScreen extends StatelessWidget {
                                     ),
                                   );
                                 },
+                                onDelete: () {
+                                  _confirmDelete(context, member);
+                                },
                               );
                             },
                           ),
@@ -108,10 +149,15 @@ class StaffManagementScreen extends StatelessWidget {
 }
 
 class _StaffCard extends StatelessWidget {
-  const _StaffCard({required this.member, required this.onTap});
+  const _StaffCard({
+    required this.member,
+    required this.onTap,
+    required this.onDelete,
+  });
 
   final Staff member;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -164,7 +210,12 @@ class _StaffCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: 'Delete staff',
+              onPressed: onDelete,
+              icon: const Icon(Icons.delete_outline, color: Colors.red),
+            ),
             const Icon(Icons.chevron_right, color: Color(0xFF666C7A)),
           ],
         ),
