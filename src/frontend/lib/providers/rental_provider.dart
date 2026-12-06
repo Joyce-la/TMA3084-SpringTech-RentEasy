@@ -54,8 +54,7 @@ class RentalProvider extends ChangeNotifier {
     for (final r in _rentals) {
       if (excludeRentalId != null && r.rentalId == excludeRentalId) continue;
       if (r.plateNumber.toLowerCase() != plateNumber.toLowerCase()) continue;
-      if (r.status == RentalStatus.returned ||
-          r.status == RentalStatus.done) {
+      if (r.status == RentalStatus.returned || r.status == RentalStatus.done) {
         continue;
       }
       final overlaps =
@@ -133,8 +132,10 @@ class RentalProvider extends ChangeNotifier {
   void updatePaymentStatus(String rentalId, PaymentStatus newPaymentStatus) {
     final index = _rentals.indexWhere((r) => r.rentalId == rentalId);
     if (index == -1) return;
-    _rentals[index] =
-        _copyRental(_rentals[index], paymentStatus: newPaymentStatus);
+    _rentals[index] = _copyRental(
+      _rentals[index],
+      paymentStatus: newPaymentStatus,
+    );
     notifyListeners();
   }
 
