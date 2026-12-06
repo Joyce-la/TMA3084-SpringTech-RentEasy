@@ -4,8 +4,14 @@ import 'package:provider/provider.dart';
 import '../models/vehicle.dart';
 import '../providers/fleet_provider.dart';
 import '../providers/invoice_provider.dart';
+import '../widgets/app_top_bar.dart';
+
 import 'fleet/fleet_screen.dart';
+import 'fleet/add_vehicle_screen.dart';
+import 'maintenance/maintenance_form_screen.dart';
 import 'payments/invoice_screen.dart';
+import 'payments/deposit_screen.dart';
+import 'ai_assistant/ai_assistant_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -42,7 +48,11 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _header(),
+                  AppTopBar(
+                    title: 'Dashboard',
+                    onAssistantTap: () => AiAssistantScreen.open(context),
+                    onProfileTap: () => _showComingSoon(context, 'Profile'),
+                  ),
                   const SizedBox(height: 30),
 
                   _sectionTitle('Operational Overview'),
@@ -59,7 +69,6 @@ class HomeScreen extends StatelessWidget {
                         spacing: 16,
                         runSpacing: 16,
                         children: [
-                          // 1. Available Vehicles -> Fleet
                           SizedBox(
                             width: width,
                             child: _SummaryCard(
@@ -77,8 +86,6 @@ class HomeScreen extends StatelessWidget {
                               },
                             ),
                           ),
-
-                          // 2. Today's Pickups -> Rentals (later)
                           SizedBox(
                             width: width,
                             child: const _SummaryCard(
@@ -88,8 +95,6 @@ class HomeScreen extends StatelessWidget {
                               accent: Color(0xFF0D9488),
                             ),
                           ),
-
-                          // 3. Today's Returns -> Rentals (later)
                           SizedBox(
                             width: width,
                             child: const _SummaryCard(
@@ -99,8 +104,6 @@ class HomeScreen extends StatelessWidget {
                               accent: Color(0xFFD97706),
                             ),
                           ),
-
-                          // 4. Overdue Rentals -> Rentals (later)
                           SizedBox(
                             width: width,
                             child: const _SummaryCard(
@@ -117,10 +120,145 @@ class HomeScreen extends StatelessWidget {
 
                   const SizedBox(height: 30),
 
+                  _sectionTitle('Quick Actions'),
+                  const SizedBox(height: 16),
+
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      const spacing = 12.0;
+                      const columns = 4;
+
+                      final cardWidth =
+                          (constraints.maxWidth - spacing * (columns - 1)) /
+                          columns;
+
+                      return Wrap(
+                        spacing: spacing,
+                        runSpacing: spacing,
+                        children: [
+                          SizedBox(
+                            width: cardWidth,
+                            child: _QuickActionCard(
+                              title: 'New Fleet',
+                              subtitle: 'Add vehicle',
+                              icon: Icons.directions_car_outlined,
+                              accent: const Color(0xFF2563A6),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const AddVehicleScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          SizedBox(
+                            width: cardWidth,
+                            child: _QuickActionCard(
+                              title: 'New Rental',
+                              subtitle: 'Create rental',
+                              icon: Icons.calendar_month_outlined,
+                              accent: const Color(0xFF0D9488),
+                              onTap: () =>
+                                  _showComingSoon(context, 'New Rental'),
+                            ),
+                          ),
+                          SizedBox(
+                            width: cardWidth,
+                            child: _QuickActionCard(
+                              title: 'New Payment',
+                              subtitle: 'Record payment',
+                              icon: Icons.credit_card_outlined,
+                              accent: const Color(0xFF7C3AED),
+                              onTap: () =>
+                                  _showComingSoon(context, 'New Payment'),
+                            ),
+                          ),
+                          SizedBox(
+                            width: cardWidth,
+                            child: _QuickActionCard(
+                              title: 'New Deposit',
+                              subtitle: 'Manage deposit',
+                              icon: Icons.account_balance_wallet_outlined,
+                              accent: const Color(0xFFD97706),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const DepositScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          SizedBox(
+                            width: cardWidth,
+                            child: _QuickActionCard(
+                              title: 'Maintenance',
+                              subtitle: 'Vehicle service',
+                              icon: Icons.build_outlined,
+                              accent: const Color(0xFFDC4545),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const MaintenanceFormScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          SizedBox(
+                            width: cardWidth,
+                            child: _QuickActionCard(
+                              title: 'Notifications',
+                              subtitle: 'View alerts',
+                              icon: Icons.notifications_none_outlined,
+                              accent: const Color(0xFF2563A6),
+                              onTap: () =>
+                                  _showComingSoon(context, 'Notifications'),
+                            ),
+                          ),
+                          SizedBox(
+                            width: cardWidth,
+                            child: _QuickActionCard(
+                              title: 'AI Assistant',
+                              subtitle: 'Ask assistant',
+                              icon: Icons.auto_awesome_outlined,
+                              accent: const Color(0xFF7C3AED),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const AiAssistantScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          SizedBox(
+                            width: cardWidth,
+                            child: _QuickActionCard(
+                              title: 'More',
+                              subtitle: 'Other features',
+                              icon: Icons.grid_view_rounded,
+                              accent: const Color(0xFF64748B),
+                              onTap: () =>
+                                  _showComingSoon(context, 'More features'),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 30),
+
                   _sectionTitle('Outstanding Payments'),
                   const SizedBox(height: 16),
 
-                  // 5. Outstanding Payments -> Invoice List
                   _OutstandingPaymentCard(
                     invoiceCount: outstandingInvoices.length,
                     amount: outstandingAmount,
@@ -139,7 +277,6 @@ class HomeScreen extends StatelessWidget {
                   _sectionTitle('Insurance Alerts'),
                   const SizedBox(height: 16),
 
-                  // 6. Insurance Alerts -> Fleet
                   const _InsuranceAlertCard(),
                 ],
               ),
@@ -150,41 +287,11 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _header() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 26),
-      decoration: BoxDecoration(
-        color: navy,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'RENTEASY',
-            style: TextStyle(
-              color: Color(0xFFB9C9DC),
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 2,
-            ),
-          ),
-          SizedBox(height: 12),
-          Text(
-            'Dashboard',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          SizedBox(height: 6),
-          Text(
-            'Daily rental operations overview',
-            style: TextStyle(color: Color(0xFFD5DFEA), fontSize: 13),
-          ),
-        ],
+  void _showComingSoon(BuildContext context, String feature) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$feature will be available soon.'),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -196,6 +303,76 @@ class HomeScreen extends StatelessWidget {
         color: navy,
         fontSize: 18,
         fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+}
+
+class _QuickActionCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color accent;
+  final VoidCallback onTap;
+
+  const _QuickActionCard({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.accent,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        mouseCursor: SystemMouseCursors.click,
+        borderRadius: BorderRadius.circular(12),
+        hoverColor: const Color(0xFFF0F4F9),
+        splashColor: accent.withValues(alpha: 0.10),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: HomeScreen.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: accent, size: 21),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: HomeScreen.navy,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: HomeScreen.muted, fontSize: 10),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
