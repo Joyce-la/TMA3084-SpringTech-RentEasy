@@ -8,12 +8,14 @@ class AppTopBar extends StatelessWidget {
     this.titleSuffix,
     this.onAssistantTap,
     this.onProfileTap,
+    this.roleToggle,
   });
 
   final String title;
   final String? titleSuffix;
   final VoidCallback? onAssistantTap;
   final VoidCallback? onProfileTap;
+  final Widget? roleToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +32,7 @@ class AppTopBar extends StatelessWidget {
                     text: '  $titleSuffix',
                     style: RentEasyTypography.tabularNumbers.copyWith(
                       fontFamily: RentEasyTypography.bodyFontFamily,
-                      color: Color(0xFF495C95),
+                      color: const Color(0xFF495C95),
                       fontSize: 12,
                     ),
                   ),
@@ -41,8 +43,11 @@ class AppTopBar extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
+        const SizedBox(width: 12),
         Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
+            if (roleToggle != null) ...[roleToggle!, const SizedBox(width: 12)],
             _HeaderIcon(
               icon: Icons.smart_toy_outlined,
               tooltip: 'AI assistant',

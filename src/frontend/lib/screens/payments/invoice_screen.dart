@@ -11,6 +11,8 @@ import 'deposit_screen.dart';
 import 'invoice_detail_screen.dart';
 import 'payments_screen_components.dart';
 
+import 'package:src/screens/ai_assistant/ai_assistant_screen.dart';
+
 class InvoiceScreen extends StatefulWidget {
   const InvoiceScreen({super.key, this.onDepositsSelected});
 
@@ -36,15 +38,9 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               child: AppTopBar(
                 title: 'Payments',
                 titleSuffix: '${invoiceProvider.invoices.length} Invoices',
-                onAssistantTap: () => _showMessage('AI assistant'),
+                onAssistantTap: () => AiAssistantScreen.open(context),
                 onProfileTap: () => _showMessage('Profile'),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: OwnerStaffToggle(),
+                roleToggle: const OwnerStaffToggle(),
               ),
             ),
             const SizedBox(height: 12),

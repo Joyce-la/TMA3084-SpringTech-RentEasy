@@ -11,6 +11,8 @@ import 'invoice_screen.dart';
 import 'payments_screen_components.dart';
 import 'refund_deposit_screen.dart';
 
+import 'package:src/screens/ai_assistant/ai_assistant_screen.dart';
+
 class DepositScreen extends StatefulWidget {
   const DepositScreen({super.key, this.onInvoiceSelected});
 
@@ -100,15 +102,9 @@ class _DepositScreenState extends State<DepositScreen> {
               child: AppTopBar(
                 title: 'Payments',
                 titleSuffix: '${depositProvider.deposits.length} Deposits',
-                onAssistantTap: () => _showMessage('AI assistant'),
+                onAssistantTap: () => AiAssistantScreen.open(context),
                 onProfileTap: () => _showMessage('Profile'),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: OwnerStaffToggle(),
+                roleToggle: const OwnerStaffToggle(),
               ),
             ),
             const SizedBox(height: 12),
@@ -195,7 +191,6 @@ class _DepositScreenState extends State<DepositScreen> {
                   final colors = <Color>[];
                   final stops = <double>[];
 
-                  // Top fade: only after scrolling
                   if (_showTopFade) {
                     colors.add(Colors.transparent);
                     stops.add(0.0);
@@ -210,7 +205,6 @@ class _DepositScreenState extends State<DepositScreen> {
                   colors.add(Colors.black);
                   stops.add(_showBottomFade ? 0.97 : 1.0);
 
-                  // Bottom fade: only when more content exists
                   if (_showBottomFade) {
                     colors.add(Colors.transparent);
                     stops.add(1.0);

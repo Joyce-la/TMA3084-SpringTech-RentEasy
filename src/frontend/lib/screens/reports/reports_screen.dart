@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:src/screens/ai_assistant/ai_assistant_screen.dart';
 import 'package:src/widgets/app_top_bar.dart';
+import 'package:src/widgets/owner_staff_toggle.dart';
 
 import '../maintenance/maintenance_screen.dart';
 import 'report_screen.dart';
@@ -19,6 +20,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final showMaintenance = _selectedIndex == 0;
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -30,6 +32,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 title: showMaintenance ? 'Maintenance' : 'Reports',
                 onAssistantTap: () => AiAssistantScreen.open(context),
                 onProfileTap: () => _showMessage('Profile'),
+                roleToggle: const OwnerStaffToggle(),
               ),
             ),
             Padding(
@@ -60,6 +63,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Widget _tab(String label, int index) {
     final selected = _selectedIndex == index;
+
     return Expanded(
       child: GestureDetector(
         onTap: () => setState(() => _selectedIndex = index),

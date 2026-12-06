@@ -53,14 +53,8 @@ class HomeScreen extends StatelessWidget {
                     title: 'Dashboard',
                     onAssistantTap: () => AiAssistantScreen.open(context),
                     onProfileTap: () => _showComingSoon(context, 'Profile'),
+                    roleToggle: const OwnerStaffToggle(),
                   ),
-                  const SizedBox(height: 20),
-
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: OwnerStaffToggle(),
-                  ),
-
                   const SizedBox(height: 24),
 
                   _sectionTitle('Operational Overview'),
@@ -68,7 +62,7 @@ class HomeScreen extends StatelessWidget {
 
                   LayoutBuilder(
                     builder: (context, constraints) {
-                      final columns = constraints.maxWidth >= 1000 ? 4 : 2;
+                      const columns = 2;
 
                       final width =
                           (constraints.maxWidth - (columns - 1) * 16) / columns;

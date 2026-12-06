@@ -52,13 +52,7 @@ class _FleetScreenState extends State<FleetScreen> {
               AppTopBar(
                 title: 'Fleet',
                 onAssistantTap: () => AiAssistantScreen.open(context),
-              ),
-
-              const SizedBox(height: 12),
-
-              const Align(
-                alignment: Alignment.centerRight,
-                child: OwnerStaffToggle(),
+                roleToggle: const OwnerStaffToggle(),
               ),
 
               const SizedBox(height: 12),

@@ -1,8 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../widgets/owner_staff_toggle.dart';
-
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key});
 
@@ -93,11 +91,6 @@ class _ReportScreenState extends State<ReportScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Align(
-          alignment: Alignment.centerRight,
-          child: OwnerStaffToggle(),
-        ),
-        const SizedBox(height: 16),
         buildPeriodSelector(),
         const SizedBox(height: 12),
         buildSummaryCards(report),
