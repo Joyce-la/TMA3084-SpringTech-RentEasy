@@ -2,6 +2,7 @@ enum VehicleStatus { available, rented, maintenance, unavailable }
 
 class VehicleData {
   const VehicleData({
+    this.vehicleId,
     required this.plateNumber,
     required this.name,
     required this.type,
@@ -11,9 +12,11 @@ class VehicleData {
     required this.insuranceExpiry,
     required this.roadTaxExpiry,
     required this.maintenanceRecords,
+    this.serviceCount,
     this.photoPath,
   });
 
+  final int? vehicleId;
   final String? photoPath;
   final String plateNumber;
   final String name;
@@ -21,22 +24,25 @@ class VehicleData {
   final VehicleStatus status;
   final String insuranceNumber;
   final String insuranceCompany;
-  final DateTime insuranceExpiry;
-  final DateTime roadTaxExpiry;
+  final DateTime? insuranceExpiry;
+  final DateTime? roadTaxExpiry;
   final List<MaintenanceData> maintenanceRecords;
+  final int? serviceCount;
 
-  int get services => maintenanceRecords.length;
+  int get services => serviceCount ?? maintenanceRecords.length;
 
   int? get taxExpiryDays {
+    final expiry = roadTaxExpiry;
+    if (expiry == null) return null;
     final now = DateTime.now();
-    final days = roadTaxExpiry
+    final days = expiry
         .difference(DateTime(now.year, now.month, now.day))
         .inDays;
     return days <= 30 ? days : null;
   }
 }
 
-enum MaintenanceStatus { scheduled, inProgress, completed }
+enum MaintenanceStatus { scheduled, inProgress, completed, unknown }
 
 class MaintenanceData {
   const MaintenanceData({
