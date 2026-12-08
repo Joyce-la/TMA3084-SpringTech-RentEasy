@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'package:src/screens/home_screen.dart';
 import 'package:src/screens/fleet/fleet_screen.dart';
+import 'package:src/screens/rental/rentals_screen.dart';
 import 'package:src/screens/payments/deposit_screen.dart';
 import 'package:src/screens/payments/invoice_screen.dart';
 import 'package:src/screens/auth/login_screen.dart';
@@ -10,6 +11,7 @@ import 'package:src/screens/reports/reports_screen.dart';
 
 import 'package:src/providers/assistant_provider.dart';
 import 'package:src/providers/fleet_provider.dart';
+import 'package:src/providers/rental_provider.dart';
 import 'package:src/providers/deposit_provider.dart';
 import 'package:src/providers/invoice_provider.dart';
 import 'package:src/providers/maintenance_provider.dart';
@@ -35,6 +37,7 @@ class RentEasyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AssistantProvider()),
+        ChangeNotifierProvider(create: (_) => RentalProvider()),
         ChangeNotifierProvider(
           create: (_) => useFleetApi
               ? FleetProvider(apiClient: FleetApiClient(), loadFromApi: true)
@@ -113,6 +116,10 @@ class _BottomNavState extends State<BottomNav> {
 
     if (_selectedIndex == 1) {
       return const FleetScreen();
+    }
+
+    if (_selectedIndex == 2) {
+      return const RentalScreen();
     }
 
     if (_selectedIndex == 3) {
