@@ -15,24 +15,34 @@ import 'package:src/providers/rental_provider.dart';
 import 'package:src/providers/deposit_provider.dart';
 import 'package:src/providers/invoice_provider.dart';
 import 'package:src/providers/maintenance_provider.dart';
+import 'package:src/services/fleet_api_client.dart';
 import 'package:src/theme/rent_easy_theme.dart';
 
 void main() {
-  runApp(const RentEasyApp(requireLogin: true));
+  runApp(const RentEasyApp(requireLogin: true, useFleetApi: true));
 }
 
 class RentEasyApp extends StatelessWidget {
   final bool requireLogin;
+  final bool useFleetApi;
 
-  const RentEasyApp({super.key, this.requireLogin = false});
+  const RentEasyApp({
+    super.key,
+    this.requireLogin = false,
+    this.useFleetApi = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AssistantProvider()),
-        ChangeNotifierProvider(create: (_) => FleetProvider()),
         ChangeNotifierProvider(create: (_) => RentalProvider()),
+        ChangeNotifierProvider(
+          create: (_) => useFleetApi
+              ? FleetProvider(apiClient: FleetApiClient(), loadFromApi: true)
+              : FleetProvider(),
+        ),
         ChangeNotifierProvider(create: (_) => InvoiceProvider()),
         ChangeNotifierProvider(create: (_) => DepositProvider()),
         ChangeNotifierProvider(create: (_) => MaintenanceProvider()),
