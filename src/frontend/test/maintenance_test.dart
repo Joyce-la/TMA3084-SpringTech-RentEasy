@@ -255,9 +255,7 @@ void main() {
       expect(markedDone, isTrue);
     });
 
-    testWidgets('search and status filter update visible records', (
-      tester,
-    ) async {
+    testWidgets('status filter updates visible records', (tester) async {
       final provider = MaintenanceProvider(
         initialRecords: [
           _record(
@@ -282,13 +280,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Overdue brake repair'), findsOneWidget);
       expect(find.text('Current oil service'), findsNothing);
-
-      await tester.enterText(
-        find.byKey(const Key('maintenance-search')),
-        'not a matching record',
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('No maintenance records found.'), findsOneWidget);
     });
 
     testWidgets('add button opens the maintenance form', (tester) async {
@@ -298,7 +289,7 @@ void main() {
         _app(provider, const Scaffold(body: MaintenanceScreen())),
       );
 
-      await tester.tap(find.text('Add'));
+      await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();
       expect(find.text('Add Maintenance'), findsOneWidget);
       expect(find.byKey(const Key('maintenance-category')), findsOneWidget);

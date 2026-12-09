@@ -252,10 +252,10 @@ class MaintenanceApiClient {
     // or the human-readable labels already stored in legacy rows
     // ("Preventive upkeep" / "Road tax"). Normalize both forms so existing
     // database records can be displayed without rewriting their values.
-    final normalized = value
-        ?.trim()
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final normalized = value?.trim().toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9]'),
+      '',
+    );
     switch (normalized) {
       case 'repair':
         return MaintenanceCategory.repair;

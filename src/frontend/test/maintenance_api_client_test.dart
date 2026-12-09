@@ -51,23 +51,29 @@ void main() {
       expect(records.single.status, MaintenanceRecordStatus.scheduled);
     });
 
-    test('accepts human-readable maintenance categories from legacy rows', () async {
-      final client = MaintenanceApiClient(
-        baseUrl: 'http://localhost:8080',
-        client: MockClient((request) async {
-          final record = _jsonRecord()
-            ..['service_category'] = 'Preventive upkeep';
-          return http.Response(
-            jsonEncode({'success': true, 'data': [record]}),
-            200,
-          );
-        }),
-      );
+    test(
+      'accepts human-readable maintenance categories from legacy rows',
+      () async {
+        final client = MaintenanceApiClient(
+          baseUrl: 'http://localhost:8080',
+          client: MockClient((request) async {
+            final record = _jsonRecord()
+              ..['service_category'] = 'Preventive upkeep';
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': [record],
+              }),
+              200,
+            );
+          }),
+        );
 
-      final records = await client.getAll();
+        final records = await client.getAll();
 
-      expect(records.single.category, MaintenanceCategory.preventiveUpkeep);
-    });
+        expect(records.single.category, MaintenanceCategory.preventiveUpkeep);
+      },
+    );
 
     test('creates without sending an ID and parses the generated ID', () async {
       late Map<String, dynamic> body;

@@ -18,9 +18,18 @@ class MaintenanceDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<MaintenanceProvider>();
-    final record = provider.records.firstWhere(
-      (item) => item.maintenanceId == maintenanceId,
-    );
+    final record = provider.records
+        .where((item) => item.maintenanceId == maintenanceId)
+        .firstOrNull;
+    // A local delete notifies listeners before the route finishes popping.
+    // Render a safe transient state instead of throwing during that rebuild.
+    if (record == null) {
+      return const Scaffold(
+        body: SafeArea(
+          child: Center(child: Text('Maintenance record not found.')),
+        ),
+      );
+    }
     final vehicle = provider.vehicleFor(record.vehicleId);
     final status = provider.statusFor(record);
 
