@@ -32,10 +32,11 @@ Response _unauthorized(String message) => Response.json(
 Handler authMiddleware(
   Handler handler, {
   TokenVerifier? verifier,
+  bool? skipAuth,
 }) {
   return (context) async {
     // Local development only; AppConfig ignores SKIP_AUTH when hosted.
-    if (AppConfig.skipAuth) {
+    if (skipAuth ?? AppConfig.skipAuth) {
       return handler(
         context.provide<AuthUser>(() => const AuthUser('dev-user')),
       );
