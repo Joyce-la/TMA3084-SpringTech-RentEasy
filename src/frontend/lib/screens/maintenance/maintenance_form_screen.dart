@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:src/models/maintenance_record.dart';
 import 'package:src/providers/maintenance_provider.dart';
 import 'package:src/screens/maintenance/maintenance_page_header.dart';
+import 'package:src/theme/rent_easy_theme.dart';
 
 class MaintenanceFormScreen extends StatefulWidget {
   const MaintenanceFormScreen({super.key, this.record});
@@ -14,10 +15,10 @@ class MaintenanceFormScreen extends StatefulWidget {
 }
 
 class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
-  static const _navy = Color(0xFF071957);
-  static const _error = Color(0xFFB3261E);
-  static const _sectionGrey = Color(0xFFF1F1F5);
-  static const _borderGrey = Color(0xFFB8B8BD);
+  static const _navy = RentEasyTheme.primary;
+  static const _error = RentEasyTheme.error;
+  static const _sectionGrey = RentEasyTheme.surface;
+  static const _borderGrey = RentEasyTheme.outline;
 
   final _formKey = GlobalKey<FormState>();
   final _otherServiceAnchor = GlobalKey();
@@ -36,6 +37,7 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
   String? _endDateError;
   String? _completionDateError;
   bool _hasAttemptedSave = false;
+  bool _isSaving = false;
   bool _serviceOtherTouched = false;
   bool _costTouched = false;
   bool _workshopTouched = false;
@@ -89,7 +91,7 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
         : provider.vehicleIdFor(vehicles.first);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: RentEasyTheme.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -208,9 +210,9 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
                                     AutovalidateMode.onUserInteraction,
                                 style: const TextStyle(
                                   fontSize: 16,
-                                  color: Color(0xFF25262B),
+                                  color: RentEasyTheme.ink,
                                 ),
-                                dropdownColor: Colors.white,
+                                dropdownColor: RentEasyTheme.surface,
                                 menuMaxHeight: 240,
                                 borderRadius: BorderRadius.circular(12),
                                 decoration: _fieldDecoration(),
@@ -274,7 +276,7 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF4C5361),
+                                  color: RentEasyTheme.neutralInk,
                                 ),
                               ),
                             ),
@@ -396,12 +398,16 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
         padding: const EdgeInsets.only(left: 4, bottom: 8),
         child: Text(
           title,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(color: RentEasyTheme.ink, fontWeight: FontWeight.w700),
         ),
       ),
       Material(
         color: _sectionGrey,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: RentEasyTheme.outline),
+        ),
         clipBehavior: Clip.antiAlias,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -417,7 +423,11 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
   Widget _labeled(String label, Widget field) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+      Text(
+        label,
+        style: Theme.of(context).textTheme.labelMedium
+            ?.copyWith(color: RentEasyTheme.neutralInk),
+      ),
       const SizedBox(height: 6),
       field,
     ],
@@ -432,7 +442,7 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
 
     return InputDecoration(
       filled: true,
-      fillColor: Colors.white,
+      fillColor: RentEasyTheme.surface,
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       border: border(_borderGrey),
@@ -455,15 +465,13 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
         Expanded(
           child: SizedBox(
             height: 52,
-            child: ElevatedButton(
+            child: OutlinedButton(
               onPressed: () => Navigator.pop(context),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD9D9DD),
-                foregroundColor: Colors.black,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: RentEasyTheme.neutralInk,
+                backgroundColor: RentEasyTheme.surface,
+                side: const BorderSide(color: RentEasyTheme.outline),
+                shape: const StadiumBorder(),
               ),
               child: const Text(
                 'Cancel',
@@ -478,19 +486,23 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
             height: 52,
             child: FilledButton(
               key: const Key('save-maintenance'),
-              onPressed: _hasAttemptedSave
+              onPressed: _isSaving
+                  ? null
+                  : _hasAttemptedSave
                   ? (_allFieldsValid ? _save : null)
                   : (_hasLiveInputError ? null : _save),
               style: FilledButton.styleFrom(
                 backgroundColor: _navy,
-                foregroundColor: Colors.white,
+                foregroundColor: RentEasyTheme.onPrimary,
                 elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+                shape: const StadiumBorder(),
               ),
               child: Text(
-                widget.record == null ? 'Add' : 'Save',
+                _isSaving
+                    ? 'Saving…'
+                    : widget.record == null
+                    ? 'Add'
+                    : 'Save',
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -519,7 +531,10 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
         decoration: _fieldDecoration().copyWith(
           errorText: errorText,
           suffixIcon: onClear == null
-              ? const Icon(Icons.calendar_month, color: Colors.black87)
+              ? const Icon(
+                  Icons.calendar_month,
+                  color: RentEasyTheme.neutralInk,
+                )
               : IconButton(
                   tooltip: 'Clear end date',
                   onPressed: onClear,
@@ -553,7 +568,7 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
     ),
   );
 
-  void _save() {
+  Future<void> _save() async {
     setState(() {
       _hasAttemptedSave = true;
       _endDateError = _endDateValidationError();
@@ -567,7 +582,9 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
     final provider = context.read<MaintenanceProvider>();
     final current = widget.record;
     final record = MaintenanceRecord(
-      maintenanceId: current?.maintenanceId ?? provider.nextMaintenanceId,
+      maintenanceId:
+          current?.maintenanceId ??
+          (provider.usesApi ? 0 : provider.nextMaintenanceId),
       vehicleId: _vehicleId!,
       category: _category,
       serviceType: _selectedServiceType == 'Other'
@@ -583,18 +600,21 @@ class _MaintenanceFormScreenState extends State<MaintenanceFormScreen> {
           ? MaintenanceRecordStatus.completed
           : MaintenanceRecordStatus.scheduled,
     );
-    final saved = current == null
-        ? provider.addMaintenance(record)
-        : provider.updateMaintenance(record);
-    if (!saved) {
+    setState(() => _isSaving = true);
+    final saved = await provider.saveMaintenance(record);
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    if (saved == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not save this maintenance record.'),
+        SnackBar(
+          content: Text(
+            provider.errorMessage ?? 'Could not save this maintenance record.',
+          ),
         ),
       );
       return;
     }
-    Navigator.pop(context, record);
+    Navigator.pop(context, saved);
   }
 
   String? _endDateValidationError() {

@@ -4,13 +4,14 @@ import 'package:src/models/maintenance_record.dart';
 import 'package:src/providers/maintenance_provider.dart';
 import 'package:src/screens/maintenance/maintenance_form_screen.dart';
 import 'package:src/screens/maintenance/maintenance_page_header.dart';
+import 'package:src/theme/rent_easy_theme.dart';
 import 'package:src/widgets/maintenance_status_badge.dart';
 
 class MaintenanceDetailsScreen extends StatelessWidget {
   const MaintenanceDetailsScreen({super.key, required this.maintenanceId});
 
-  static const _navy = Color(0xFF071957);
-  static const _panel = Color(0xFFF1F1F5);
+  static const _navy = RentEasyTheme.primary;
+  static const _panel = RentEasyTheme.surface;
 
   final int maintenanceId;
 
@@ -24,7 +25,7 @@ class MaintenanceDetailsScreen extends StatelessWidget {
     final status = provider.statusFor(record);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: RentEasyTheme.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -36,17 +37,15 @@ class MaintenanceDetailsScreen extends StatelessWidget {
                 ),
                 child: ListView(
                   physics: const ClampingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                   children: [
                     Row(
                       children: [
                         Expanded(
                           child: Text(
                             record.serviceType,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(color: RentEasyTheme.ink),
                           ),
                         ),
                         MaintenanceStatusBadge(status: status),
@@ -121,7 +120,11 @@ class MaintenanceDetailsScreen extends StatelessWidget {
 
   Widget _sectionTitle(String title) => Text(
     title,
-    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+    style: const TextStyle(
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+      color: RentEasyTheme.ink,
+    ),
   );
 
   Widget _panelCard(List<Widget> children) => Container(
@@ -129,7 +132,8 @@ class MaintenanceDetailsScreen extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     decoration: BoxDecoration(
       color: _panel,
-      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: RentEasyTheme.outline),
+      borderRadius: BorderRadius.circular(16),
     ),
     child: Column(children: children),
   );
@@ -146,7 +150,10 @@ class MaintenanceDetailsScreen extends StatelessWidget {
               padding: const EdgeInsets.only(top: 2),
               child: Text(
                 label,
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: RentEasyTheme.muted,
+                ),
               ),
             ),
           ),
@@ -159,7 +166,8 @@ class MaintenanceDetailsScreen extends StatelessWidget {
                 textAlign: TextAlign.right,
                 style: const TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
+                  color: RentEasyTheme.ink,
                 ),
               ),
             ),
@@ -176,7 +184,7 @@ class MaintenanceDetailsScreen extends StatelessWidget {
     String status,
     String plateNumber,
   ) => Padding(
-    padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -186,13 +194,20 @@ class MaintenanceDetailsScreen extends StatelessWidget {
             height: 52,
             child: FilledButton(
               key: const Key('details-mark-done'),
-              onPressed: () {
-                provider.markAsDone(record.maintenanceId);
-                Navigator.pop(context);
+              onPressed: () async {
+                final updated = await provider.markAsDoneRemote(
+                  record.maintenanceId,
+                );
+                if (!context.mounted) return;
+                if (updated) {
+                  Navigator.pop(context);
+                } else {
+                  _showActionError(context, provider);
+                }
               },
               style: FilledButton.styleFrom(
                 backgroundColor: _navy,
-                foregroundColor: Colors.white,
+                foregroundColor: RentEasyTheme.onPrimary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -214,10 +229,17 @@ class MaintenanceDetailsScreen extends StatelessWidget {
             height: 52,
             child: FilledButton(
               key: const Key('details-reopen'),
-              onPressed: () => provider.reopenMaintenance(record.maintenanceId),
+              onPressed: () async {
+                final updated = await provider.reopenMaintenanceRemote(
+                  record.maintenanceId,
+                );
+                if (!updated && context.mounted) {
+                  _showActionError(context, provider);
+                }
+              },
               style: FilledButton.styleFrom(
                 backgroundColor: _navy,
-                foregroundColor: Colors.white,
+                foregroundColor: RentEasyTheme.onPrimary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -243,7 +265,7 @@ class MaintenanceDetailsScreen extends StatelessWidget {
                   ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: _navy,
-                    side: const BorderSide(color: Color(0xFFB8B8BD)),
+                    side: const BorderSide(color: RentEasyTheme.outline),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
@@ -263,8 +285,8 @@ class MaintenanceDetailsScreen extends StatelessWidget {
                   onPressed: () =>
                       _confirmDelete(context, provider, record, plateNumber),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFB3261E),
-                    side: const BorderSide(color: Color(0xFFB3261E)),
+                    foregroundColor: RentEasyTheme.error,
+                    side: const BorderSide(color: RentEasyTheme.error),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
@@ -291,16 +313,16 @@ class MaintenanceDetailsScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        backgroundColor: RentEasyTheme.surface,
+        surfaceTintColor: RentEasyTheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
         title: Column(
           children: [
             const Icon(
               Icons.warning_amber_rounded,
-              color: Color(0xFFB3261E),
+              color: RentEasyTheme.error,
               size: 40,
             ),
             const SizedBox(height: 12),
@@ -316,7 +338,7 @@ class MaintenanceDetailsScreen extends StatelessWidget {
           '${record.serviceType} ($plateNumber) will be permanently deleted. '
           'This can\'t be undone.',
           style: Theme.of(context).textTheme.bodyLarge
-              ?.copyWith(color: const Color(0xFF3C3D42), height: 1.4),
+              ?.copyWith(color: RentEasyTheme.neutralInk, height: 1.4),
         ),
         actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         actions: [
@@ -327,8 +349,8 @@ class MaintenanceDetailsScreen extends StatelessWidget {
                 onPressed: () => Navigator.pop(dialogContext, false),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(96, 44),
-                  foregroundColor: const Color(0xFF3F4148),
-                  side: const BorderSide(color: Color(0xFF85878F)),
+                  foregroundColor: RentEasyTheme.neutralInk,
+                  side: const BorderSide(color: RentEasyTheme.outline),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -339,8 +361,8 @@ class MaintenanceDetailsScreen extends StatelessWidget {
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext, true),
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFB3261E),
-                  foregroundColor: Colors.white,
+                  backgroundColor: RentEasyTheme.error,
+                  foregroundColor: RentEasyTheme.onPrimary,
                   minimumSize: const Size(96, 44),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -354,11 +376,24 @@ class MaintenanceDetailsScreen extends StatelessWidget {
       ),
     );
     if (confirmed == true && context.mounted) {
-      final detailsRoute = ModalRoute.of(context);
-      Navigator.pop(context);
-      await detailsRoute?.completed;
-      provider.removeMaintenance(maintenanceId);
+      final deleted = await provider.removeMaintenanceRemote(maintenanceId);
+      if (!context.mounted) return;
+      if (deleted) {
+        Navigator.pop(context);
+      } else {
+        _showActionError(context, provider);
+      }
     }
+  }
+
+  void _showActionError(BuildContext context, MaintenanceProvider provider) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          provider.errorMessage ?? 'Unable to update this maintenance record.',
+        ),
+      ),
+    );
   }
 
   String _formatDate(DateTime date) => '${date.day}/${date.month}/${date.year}';
