@@ -1,26 +1,37 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/rent_easy_theme.dart';
+
 class MaintenanceStatusBadge extends StatelessWidget {
   const MaintenanceStatusBadge({super.key, required this.status});
 
   final String status;
 
-  Color get _color => switch (status) {
-    'Overdue' => const Color(0xFFC94F4F),
-    'Scheduled' => const Color(0xFFD88935),
-    'In Progress' => const Color(0xFF4B83B9),
-    'Done' => const Color(0xFF419766),
-    _ => Colors.grey,
+  (Color, Color) get _colors => switch (status) {
+    'Overdue' => (RentEasyTheme.onErrorContainer, RentEasyTheme.errorContainer),
+    'Scheduled' => (
+      RentEasyTheme.onWarningContainer,
+      RentEasyTheme.warningContainer,
+    ),
+    'In Progress' => (
+      RentEasyTheme.onInfoContainer,
+      RentEasyTheme.infoContainer,
+    ),
+    'Done' => (
+      RentEasyTheme.onSuccessContainer,
+      RentEasyTheme.successContainer,
+    ),
+    _ => (RentEasyTheme.muted, RentEasyTheme.neutralContainer),
   };
 
   @override
   Widget build(BuildContext context) {
-    final color = _color;
+    final (color, background) = _colors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.13),
-        borderRadius: BorderRadius.circular(14),
+        color: background,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

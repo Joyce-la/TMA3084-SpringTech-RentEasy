@@ -68,6 +68,7 @@ void main() {
       final middleware = authMiddleware(
         (_) async => Response(),
         verifier: _FakeTokenVerifier('test-user'),
+        skipAuth: false,
       );
 
       final response = await middleware(context);
@@ -90,6 +91,7 @@ void main() {
       final middleware = authMiddleware(
         (_) async => Response(),
         verifier: _FakeTokenVerifier(null),
+        skipAuth: false,
       );
 
       final response = await middleware(context);
@@ -114,6 +116,7 @@ void main() {
       final middleware = authMiddleware(
         (_) async => Response(),
         verifier: _FakeTokenVerifier('test-user'),
+        skipAuth: false,
       );
 
       final response = await middleware(context);

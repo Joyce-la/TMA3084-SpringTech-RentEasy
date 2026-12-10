@@ -43,11 +43,12 @@ class VehicleRepository {
     final vehicle = _serialize(result.rows.first.assoc());
     final maintenanceResult = await DatabaseConnection.pool.execute(
       '''
-      SELECT maintenance_id, vehicle_id, service_type, service_date,
+      SELECT maintenance_id, vehicle_id, service_category, service_type,
+             start_date, end_date, completed_date, service_status,
              cost, workshop_name, description, created_at, updated_at
       FROM maintenances
       WHERE vehicle_id = :id
-      ORDER BY service_date DESC, maintenance_id DESC
+      ORDER BY start_date DESC, maintenance_id DESC
       ''',
       {'id': id},
     );
