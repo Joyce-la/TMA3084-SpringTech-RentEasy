@@ -3,36 +3,41 @@ import 'package:test/test.dart';
 
 void main() {
   group('InvoiceRequest', () {
-    test('requires a rental and non-negative totals', () {
-      expect(
-        InvoiceRequest.tryParse({
-          'rental_id': 4,
-          'invoice_no': 'INV-4',
-          'rental_total': 120,
-          'deposit_amount': 50,
-        })?.values['total_amount'],
-        170.0,
-      );
-      expect(InvoiceRequest.tryParse({'invoice_no': 'INV-4'}), isNull);
-      expect(
-        InvoiceRequest.tryParse({
-          'rental_id': 4,
-          'invoice_no': 'INV-4',
-          'rental_total': -1,
-        }),
-        isNull,
-      );
-    });
+    test(
+      'requires a rental and invoice number; totals are server calculated',
+      () {
+        expect(
+          InvoiceRequest.tryParse({
+            'rental_id': 4,
+            'invoice_no': 'INV-4',
+          })?.values['rental_id'],
+          4,
+        );
+        expect(InvoiceRequest.tryParse({'invoice_no': 'INV-4'}), isNull);
+        expect(
+          InvoiceRequest.tryParse({
+            'rental_id': 4,
+            'invoice_no': 'INV-4',
+            'rental_total': 100,
+          }),
+          isNull,
+        );
+      },
+    );
 
     test(
-      'allows updating invoice totals without replacing its deposit amount',
+      'allows updating invoice number without accepting client totals',
       () {
         final request = InvoiceRequest.tryParse(
-          {'rental_total': 200},
+          {'invoice_no': 'INV-5'},
           update: true,
         );
-        expect(request?.values['deposit_amount'], isNull);
+        expect(request?.values['invoice_no'], 'INV-5');
         expect(request?.values['rental_id'], isNull);
+        expect(
+          InvoiceRequest.tryParse({'total_amount': 200}, update: true),
+          isNull,
+        );
       },
     );
   });
@@ -60,10 +65,14 @@ void main() {
         isNull,
       );
       expect(PaymentRequest.tryParse({...valid, 'payment_amount': 0}), isNull);
+      expect(
+        PaymentRequest.tryParse({...valid, 'payment_amount': 1.999}),
+        isNull,
+      );
       expect(PaymentRequest.tryParse({...valid, 'invoice_id': null}), isNull);
     });
 
-    test('accepts deposit refunds but requires exactly one target', () {
+    test('accepts a refund linked to a deposit and its invoice', () {
       expect(
         PaymentRequest.tryParse({
           'deposit_id': 3,
@@ -80,6 +89,58 @@ void main() {
           'deposit_id': 3,
           'payment_type': 'refund',
         }),
+        isNotNull,
+      );
+    });
+  });
+
+  group('PaymentTransactionRequest', () {
+    final mixed = {
+      'receipt_number': 'RCT-MIXED',
+      'total_amount': 150,
+      'payment_method': 'bank_transfer',
+      'allocations': [
+        {
+          'invoice_id': 7,
+          'payment_type': 'rental',
+          'payment_amount': 100,
+        },
+        {
+          'invoice_id': 7,
+          'deposit_id': 3,
+          'payment_type': 'deposit',
+          'payment_amount': 50,
+        },
+      ],
+    };
+
+    test('accepts rental and deposit allocations with one receipt', () {
+      final request = PaymentTransactionRequest.tryParse(mixed);
+      expect(request?.allocations, hasLength(2));
+      expect(request?.values['receipt_number'], 'RCT-MIXED');
+    });
+
+    test('rejects total mismatch and combined refunds', () {
+      expect(
+        PaymentTransactionRequest.tryParse({...mixed, 'total_amount': 149}),
+        isNull,
+      );
+      expect(
+        PaymentTransactionRequest.tryParse({
+          ...mixed,
+          'allocations': [
+            {
+              'deposit_id': 3,
+              'payment_type': 'refund',
+              'payment_amount': 100,
+            },
+            {
+              'invoice_id': 7,
+              'payment_type': 'rental',
+              'payment_amount': 50,
+            },
+          ],
+        }),
         isNull,
       );
     });
@@ -91,7 +152,6 @@ void main() {
         DepositRequest.tryParse({
           'rental_id': 3,
           'deposit_amount': 100,
-          'status': 'eligible_to_refund',
         }),
         isNotNull,
       );

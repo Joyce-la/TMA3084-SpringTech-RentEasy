@@ -18,6 +18,10 @@ class PaymentsService {
   Future<Map<String, Object?>?> payment(int id) => repository.payment(id);
   Future<int> createPayment(PaymentRequest request) =>
       repository.createPayment(request.values);
+  Future<int> createPaymentTransaction(PaymentTransactionRequest request) =>
+      repository.createPaymentTransaction(request.values, request.allocations);
+  Future<Map<String, Object?>?> paymentTransaction(int id) =>
+      repository.paymentTransaction(id);
   Future<void> updatePayment(int id, PaymentRequest request) =>
       repository.updatePayment(id, request.values);
   Future<bool> deletePayment(int id) => repository.deletePayment(id);

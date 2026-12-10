@@ -23,6 +23,14 @@ class _FakePaymentRequest extends Fake implements PaymentRequest {
   Map<String, Object?> get values => const {};
 }
 
+class _FakePaymentTransactionRequest extends Fake
+    implements PaymentTransactionRequest {
+  @override
+  Map<String, Object?> get values => const {};
+  @override
+  List<Map<String, Object?>> get allocations => const [];
+}
+
 class _FakeDepositRequest extends Fake implements DepositRequest {
   @override
   Map<String, Object?> get values => const {};
@@ -31,6 +39,7 @@ class _FakeDepositRequest extends Fake implements DepositRequest {
 void main() {
   registerFallbackValue(_FakeInvoiceRequest());
   registerFallbackValue(_FakePaymentRequest());
+  registerFallbackValue(_FakePaymentTransactionRequest());
   registerFallbackValue(_FakeDepositRequest());
   late PaymentsController controller;
   late _MockRequestContext context;
@@ -96,6 +105,30 @@ void main() {
     );
   });
 
+  test(
+    'receipt GET validates id and returns the grouped transaction',
+    () async {
+      when(() => request.method).thenReturn(HttpMethod.get);
+      when(() => service.paymentTransaction(12)).thenAnswer(
+        (_) async => {
+          'payment_transaction_id': 12,
+          'receipt_number': 'RCT-12',
+          'allocations': [
+            {'payment_id': 1},
+            {'payment_id': 2},
+          ],
+        },
+      );
+      expect(
+        (await controller.paymentTransaction(context, '0')).statusCode,
+        HttpStatus.badRequest,
+      );
+      final response = await controller.paymentTransaction(context, '12');
+      expect(response.statusCode, HttpStatus.ok);
+      expect((await response.json())['data']['allocations'], hasLength(2));
+    },
+  );
+
   test('collection POST rejects invalid invoice payloads', () async {
     when(() => request.method).thenReturn(HttpMethod.post);
     when(
@@ -125,7 +158,6 @@ void main() {
       (_) async => {
         'rental_id': 3,
         'invoice_no': 'INV-3',
-        'rental_total': 200,
       },
     );
     when(() => service.createInvoice(any())).thenAnswer((_) async => 9);
@@ -165,13 +197,55 @@ void main() {
     },
   );
 
+  test(
+    'payment collection creates one receipt with multiple allocations',
+    () async {
+      when(() => request.method).thenReturn(HttpMethod.post);
+      when(() => request.json()).thenAnswer(
+        (_) async => {
+          'receipt_number': 'RCT-MIXED',
+          'total_amount': 150,
+          'payment_method': 'bank_transfer',
+          'allocations': [
+            {'invoice_id': 7, 'payment_type': 'rental', 'payment_amount': 100},
+            {
+              'invoice_id': 7,
+              'deposit_id': 3,
+              'payment_type': 'deposit',
+              'payment_amount': 50,
+            },
+          ],
+        },
+      );
+      when(
+        () => service.createPaymentTransaction(any()),
+      ).thenAnswer((_) async => 12);
+      when(() => service.paymentTransaction(12)).thenAnswer(
+        (_) async => {
+          'payment_transaction_id': 12,
+          'receipt_number': 'RCT-MIXED',
+          'allocations': [
+            {'payment_id': 1},
+            {'payment_id': 2},
+          ],
+        },
+      );
+
+      final response = await controller.payments(context);
+      expect(response.statusCode, HttpStatus.created);
+      final data = (await response.json())['data'] as Map;
+      expect(data['receipt_number'], 'RCT-MIXED');
+      expect(data['allocations'], hasLength(2));
+    },
+  );
+
   test('invoice item GET, PUT, DELETE handle successful CRUD', () async {
     when(() => request.method).thenReturn(HttpMethod.get);
     when(() => service.invoice(6)).thenAnswer((_) async => {'invoice_id': 6});
     expect((await controller.invoice(context, '6')).statusCode, HttpStatus.ok);
 
     when(() => request.method).thenReturn(HttpMethod.put);
-    when(() => request.json()).thenAnswer((_) async => {'rental_total': 40});
+    when(() => request.json()).thenAnswer((_) async => {'invoice_no': 'INV-6'});
     when(() => service.updateInvoice(6, any())).thenAnswer((_) async {});
     expect((await controller.invoice(context, '6')).statusCode, HttpStatus.ok);
 

@@ -46,6 +46,13 @@ class PaymentsController {
     allow: 'GET, POST',
     get: () async => _ok(await service.payments()),
     post: (body) async {
+      final transaction = PaymentTransactionRequest.tryParse(body);
+      if (transaction != null) {
+        final transactionId = await service.createPaymentTransaction(
+          transaction,
+        );
+        return _created(await service.paymentTransaction(transactionId));
+      }
       final request = PaymentRequest.tryParse(body);
       if (request == null)
         return _bad('Invalid payment fields or payment links.');
@@ -70,6 +77,22 @@ class PaymentsController {
       },
       delete: () => service.deletePayment(id),
       label: 'Payment',
+    );
+  }
+
+  Future<Response> paymentTransaction(
+    RequestContext context,
+    String rawId,
+  ) async {
+    final id = _id(rawId);
+    if (id == null) {
+      return _bad('Payment transaction id must be a positive integer.');
+    }
+    if (context.request.method != HttpMethod.get) {
+      return _methodNotAllowed('GET');
+    }
+    return _guard(
+      () async => _resource(await service.paymentTransaction(id), 'Receipt'),
     );
   }
 

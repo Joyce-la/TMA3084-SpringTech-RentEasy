@@ -31,10 +31,9 @@ class PaymentRequest {
     if (type == 'rental' && (invoiceId == null || depositId != null))
       return null;
     if (type == 'deposit' && depositId == null) return null;
-    if (type == 'refund' &&
-        (invoiceId == null && depositId == null ||
-            invoiceId != null && depositId != null))
+    if (type == 'refund' && invoiceId == null && depositId == null) {
       return null;
+    }
 
     final reference = _optionalText(json['reference_no']);
     final receipt = _requiredText(json['receipt_number']);
@@ -68,7 +67,12 @@ class PaymentRequest {
 
   static double? _number(Object? value) {
     if (value is! num || !value.isFinite) return null;
-    return value.toDouble();
+    final number = value.toDouble();
+    if (number.abs() > 99999999.99 ||
+        (number * 100 - (number * 100).round()).abs() > 0.000001) {
+      return null;
+    }
+    return number;
   }
 
   static String? _requiredText(Object? value) =>
@@ -89,6 +93,81 @@ class PaymentRequest {
   }
 }
 
+/// A single receipt that may be allocated across an invoice and a deposit.
+class PaymentTransactionRequest {
+  const PaymentTransactionRequest._(this.values, this.allocations);
+
+  final Map<String, Object?> values;
+  final List<Map<String, Object?>> allocations;
+
+  static PaymentTransactionRequest? tryParse(Object? json) {
+    if (json is! Map) return null;
+    final receipt = PaymentRequest._requiredText(json['receipt_number']);
+    final method = json['payment_method'];
+    final reference = PaymentRequest._optionalText(json['reference_no']);
+    final notes = PaymentRequest._optionalText(json['notes']);
+    final date = PaymentRequest._optionalDateTime(json['payment_date_time']);
+    final total = PaymentRequest._number(json['total_amount']);
+    final rawAllocations = json['allocations'];
+    if (receipt == null ||
+        receipt.length > 50 ||
+        method is! String ||
+        !PaymentRequest.paymentMethods.contains(method) ||
+        reference == _invalid ||
+        notes == _invalid ||
+        date == _invalid ||
+        total == null ||
+        total <= 0 ||
+        rawAllocations is! List ||
+        rawAllocations.isEmpty)
+      return null;
+
+    final allocations = <Map<String, Object?>>[];
+    var sum = 0.0;
+    for (final raw in rawAllocations) {
+      if (raw is! Map) return null;
+      final type = raw['payment_type'];
+      final amount = PaymentRequest._number(raw['payment_amount']);
+      final invoiceId = PaymentRequest._optionalId(raw['invoice_id']);
+      final depositId = PaymentRequest._optionalId(raw['deposit_id']);
+      if (type is! String ||
+          !PaymentRequest.paymentTypes.contains(type) ||
+          amount == null ||
+          amount <= 0 ||
+          invoiceId == _invalid ||
+          depositId == _invalid)
+        return null;
+      if ((type == 'rental' && (invoiceId == null || depositId != null)) ||
+          (type == 'deposit' && depositId == null) ||
+          (type == 'refund' && invoiceId == null && depositId == null)) {
+        return null;
+      }
+      // Refunds carry their own refund workflow and cannot be combined with
+      // other receipt allocations.
+      if (type == 'refund' &&
+          (rawAllocations.length != 1 || allocations.isNotEmpty)) {
+        return null;
+      }
+      sum += amount;
+      allocations.add({
+        'invoice_id': invoiceId,
+        'deposit_id': depositId,
+        'payment_type': type,
+        'payment_amount': amount,
+      });
+    }
+    if ((sum - total).abs() >= 0.005) return null;
+    return PaymentTransactionRequest._({
+      'receipt_number': receipt,
+      'total_amount': total,
+      'payment_method': method,
+      'reference_no': reference,
+      'payment_date_time': date,
+      'notes': notes,
+    }, allocations);
+  }
+}
+
 /// Validated invoice create/update request.
 class InvoiceRequest {
   const InvoiceRequest._(this.values);
@@ -98,10 +177,6 @@ class InvoiceRequest {
     if (json is! Map) return null;
     final rentalId = json['rental_id'];
     final number = json['invoice_no'];
-    final rentalTotal = _amount(json['rental_total']);
-    final depositAmount = json.containsKey('deposit_amount')
-        ? _amount(json['deposit_amount'])
-        : (update ? null : 0.0);
     if ((!update && (rentalId is! int || rentalId <= 0)) ||
         (rentalId != null && (rentalId is! int || rentalId <= 0)) ||
         (!update &&
@@ -112,24 +187,17 @@ class InvoiceRequest {
             (number is! String ||
                 number.trim().isEmpty ||
                 number.length > 50)) ||
-        rentalTotal == null ||
-        (json.containsKey('deposit_amount') && depositAmount == null) ||
-        (!update && depositAmount == null))
+        (update && rentalId == null && number == null) ||
+        json.containsKey('rental_total') ||
+        json.containsKey('deposit_amount') ||
+        json.containsKey('total_amount'))
       return null;
 
     final values = <String, Object?>{
       'rental_id': rentalId,
       'invoice_no': number is String ? number.trim() : null,
-      'rental_total': rentalTotal,
-      'deposit_amount': depositAmount,
-      if (depositAmount != null) 'total_amount': rentalTotal + depositAmount,
     };
     return InvoiceRequest._(values);
-  }
-
-  static double? _amount(Object? value) {
-    if (value is! num || !value.isFinite || value < 0) return null;
-    return value.toDouble();
   }
 }
 
@@ -151,33 +219,41 @@ class DepositRequest {
     final status = json['status'];
     if ((!update && (rentalId is! int || rentalId <= 0)) ||
         (rentalId != null && (rentalId is! int || rentalId <= 0)) ||
-        (!update && (amount is! num || !amount.isFinite || amount <= 0)) ||
+        (!update &&
+            (amount is! num ||
+                !amount.isFinite ||
+                amount <= 0 ||
+                amount > 99999999.99 ||
+                (amount * 100 - (amount * 100).round()).abs() > 0.000001)) ||
         (amount != null &&
-            (amount is! num || !amount.isFinite || amount <= 0)) ||
-        (status != null && (status is! String || !statuses.contains(status)))) {
+            (amount is! num ||
+                !amount.isFinite ||
+                amount <= 0 ||
+                amount > 99999999.99 ||
+                (amount * 100 - (amount * 100).round()).abs() > 0.000001)) ||
+        (status != null &&
+            (status is! String ||
+                !statuses.contains(status) ||
+                !update && status != 'pending' ||
+                update &&
+                    status != 'checking' &&
+                    status != 'eligible_to_refund'))) {
       return null;
     }
-    final checking = _date(json['checking_start_datetime']);
-    final due = _date(json['refund_due_datetime']);
-    final description = json['description'];
-    if (checking == _invalid ||
-        due == _invalid ||
-        (description != null && description is! String))
+    if (json.containsKey('checking_start_datetime') ||
+        json.containsKey('refund_due_datetime')) {
       return null;
+    }
+    final description = json['description'];
+    if (description != null && description is! String) return null;
     return DepositRequest._({
       'rental_id': rentalId,
       'deposit_amount': amount is num ? amount.toDouble() : null,
       'status': status,
-      'checking_start_datetime': checking,
-      'refund_due_datetime': due,
+      'checking_start_datetime': null,
+      'refund_due_datetime': null,
       'description': description is String ? description.trim() : null,
     });
-  }
-
-  static Object? _date(Object? value) {
-    if (value == null || value == '') return null;
-    if (value is! String) return _invalid;
-    return DateTime.tryParse(value)?.toIso8601String() ?? _invalid;
   }
 }
 
@@ -197,6 +273,8 @@ class DeductionRequest {
         amount is! num ||
         !amount.isFinite ||
         amount <= 0 ||
+        amount > 99999999.99 ||
+        (amount * 100 - (amount * 100).round()).abs() > 0.000001 ||
         (description != null && description is! String))
       return null;
     return DeductionRequest({
