@@ -48,7 +48,10 @@ void main() {
 
   setUp(() {
     service = _MockPaymentsService();
-    controller = PaymentsController(service);
+    controller = PaymentsController(
+      service,
+      processDueDeposits: () => service.processDueDeposits(),
+    );
     context = _MockRequestContext();
     request = _MockRequest();
     when(() => context.request).thenReturn(request);
@@ -128,6 +131,28 @@ void main() {
       expect((await response.json())['data']['allocations'], hasLength(2));
     },
   );
+
+  test('in-app reminder endpoints list reminders and mark one read', () async {
+    when(() => request.method).thenReturn(HttpMethod.get);
+    when(() => service.processDueDeposits()).thenAnswer((_) async => 0);
+    when(() => service.reminders()).thenAnswer(
+      (_) async => [
+        {'reminder_id': 3, 'read_at': null},
+      ],
+    );
+    var response = await controller.reminders(context);
+    expect(response.statusCode, HttpStatus.ok);
+    expect((await response.json())['data'], hasLength(1));
+
+    when(() => request.method).thenReturn(HttpMethod.post);
+    when(() => service.markReminderRead(3)).thenAnswer((_) async => true);
+    response = await controller.markReminderRead(context, '3');
+    expect(response.statusCode, HttpStatus.ok);
+    expect((await response.json())['data']['read'], isTrue);
+
+    response = await controller.markReminderRead(context, 'bad');
+    expect(response.statusCode, HttpStatus.badRequest);
+  });
 
   test('collection POST rejects invalid invoice payloads', () async {
     when(() => request.method).thenReturn(HttpMethod.post);

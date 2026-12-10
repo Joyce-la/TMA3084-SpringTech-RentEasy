@@ -37,4 +37,8 @@ class PaymentsService {
       repository.createDeduction(id, request.values);
   Future<bool> deleteDeduction(int depositId, int deductionId) =>
       repository.deleteDeduction(depositId, deductionId);
+
+  Future<int> processDueDeposits() => repository.processDueDeposits();
+  Future<List<Map<String, Object?>>> reminders() => repository.reminders();
+  Future<bool> markReminderRead(int id) => repository.markReminderRead(id);
 }

@@ -1,5 +1,6 @@
 import 'package:backend/core/auth/auth_middleware.dart';
 import 'package:backend/features/payments/payments_service.dart';
+import 'package:backend/features/payments/payments_scheduler.dart';
 import 'package:dart_frog/dart_frog.dart';
 
 const _corsHeaders = {
@@ -9,6 +10,7 @@ const _corsHeaders = {
 };
 
 Handler middleware(Handler handler) {
+  PaymentsScheduler.start();
   final authenticated = handler.use(
     provider<PaymentsService>((_) => const PaymentsService()),
   );

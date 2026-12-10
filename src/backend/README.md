@@ -213,6 +213,13 @@ this backend version. Full deposit refunds require `eligible_to_refund`; a
 partial refund requires the deposit to be `checking` and its deduction record
 to reconcile with the refund amount.
 
+The Payments scheduler checks due deposits every minute. When the three-day
+checking period ends, it changes the deposit to `eligible_to_refund` and adds
+an in-app reminder. The app reads reminders from `GET /payments/reminders` and
+marks one read with `POST /payments/reminders/:reminderId/read`. Filter unread
+items by `read_at: null`. Apply `migrations/20261210_add_reminder_read_at.sql`
+to an existing database before deploying this reminder API.
+
 ## 7. Run Tests
 
 Navigate to the backend directory:

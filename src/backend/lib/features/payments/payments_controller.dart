@@ -3,13 +3,15 @@ import 'dart:io';
 import 'package:backend/features/payments/payment_request.dart';
 import 'package:backend/features/payments/payments_service.dart';
 import 'package:backend/features/payments/payments_repository.dart';
+import 'package:backend/features/payments/payments_scheduler.dart';
 import 'package:dart_frog/dart_frog.dart';
 import 'package:mysql_dart/exception.dart';
 
 /// HTTP handlers shared by the Payments route tree.
 class PaymentsController {
-  const PaymentsController(this.service);
+  const PaymentsController(this.service, {this.processDueDeposits});
   final PaymentsService service;
+  final Future<int> Function()? processDueDeposits;
 
   Future<Response> invoices(RequestContext context) async => _collection(
     context,
@@ -94,6 +96,31 @@ class PaymentsController {
     return _guard(
       () async => _resource(await service.paymentTransaction(id), 'Receipt'),
     );
+  }
+
+  Future<Response> reminders(RequestContext context) async {
+    if (context.request.method != HttpMethod.get) {
+      return _methodNotAllowed('GET');
+    }
+    return _guard(() async {
+      await (processDueDeposits?.call() ?? PaymentsScheduler.processDueNow());
+      return _ok(await service.reminders());
+    });
+  }
+
+  Future<Response> markReminderRead(
+    RequestContext context,
+    String rawId,
+  ) async {
+    if (context.request.method != HttpMethod.post) {
+      return _methodNotAllowed('POST');
+    }
+    final id = _id(rawId);
+    if (id == null) return _bad('Reminder id must be a positive integer.');
+    return _guard(() async {
+      if (!await service.markReminderRead(id)) return _notFound('Reminder');
+      return _ok({'reminder_id': id, 'read': true});
+    });
   }
 
   Future<Response> deposits(RequestContext context) async => _collection(

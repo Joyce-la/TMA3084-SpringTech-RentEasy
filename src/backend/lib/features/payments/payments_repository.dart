@@ -524,6 +524,83 @@ class PaymentsRepository {
     return false;
   });
 
+  /// Marks due deposits eligible and creates one in-app reminder per deposit.
+  Future<int> processDueDeposits() async =>
+      DatabaseConnection.pool.transactional((connection) async {
+        final dueDeposits = await connection.execute(
+          '''SELECT deposit_id, rental_id, refund_due_datetime FROM deposits
+             WHERE status = 'checking'
+               AND refund_due_datetime <= CURRENT_TIMESTAMP
+             ORDER BY refund_due_datetime, deposit_id
+             LIMIT 100 FOR UPDATE SKIP LOCKED''',
+        );
+        var processed = 0;
+        for (final row in dueDeposits.rows) {
+          final deposit = row.assoc();
+          final depositId = deposit['deposit_id'];
+          final update = await connection.execute(
+            '''UPDATE deposits SET status = 'eligible_to_refund'
+               WHERE deposit_id = :deposit_id AND status = 'checking'
+                 AND refund_due_datetime <= CURRENT_TIMESTAMP''',
+            {'deposit_id': depositId},
+          );
+          if (update.affectedRows == BigInt.zero) continue;
+          await connection.execute(
+            '''INSERT INTO reminders (rental_id, deposit_id, reminder_type,
+                 days_before, schedule_datetime, delivery_status, message)
+               VALUES (:rental_id, :deposit_id, 'deposit_check', 0,
+                 :schedule_datetime, 'pending', :message)''',
+            {
+              'rental_id': deposit['rental_id'],
+              'deposit_id': depositId,
+              'schedule_datetime': deposit['refund_due_datetime'],
+              'message': 'Deposit ${depositId} is eligible to refund.',
+            },
+          );
+          processed++;
+        }
+        return processed;
+      });
+
+  /// Returns deposit reminders and marks them delivered to the in-app inbox.
+  Future<List<Map<String, Object?>>> reminders() async =>
+      DatabaseConnection.pool.transactional((connection) async {
+        await connection.execute(
+          '''UPDATE reminders SET delivery_status = 'sent',
+               sent_at = COALESCE(sent_at, CURRENT_TIMESTAMP)
+             WHERE reminder_type = 'deposit_check'
+               AND delivery_status = 'pending' AND read_at IS NULL''',
+        );
+        final result = await connection.execute(
+          '''SELECT reminder_id, rental_id, deposit_id, reminder_type,
+               schedule_datetime, delivery_status, message, sent_at,
+               read_at, created_at
+             FROM reminders WHERE reminder_type = 'deposit_check'
+             ORDER BY schedule_datetime DESC, reminder_id DESC''',
+        );
+        return result.rows
+            .map((row) => serializeDatabaseRow(row.assoc()))
+            .toList();
+      });
+
+  /// Marks a Payments in-app reminder read. Repeated calls are safe.
+  Future<bool> markReminderRead(int id) async =>
+      DatabaseConnection.pool.transactional((connection) async {
+        final reminder = await connection.execute(
+          '''SELECT reminder_id FROM reminders
+             WHERE reminder_id = :id AND reminder_type = 'deposit_check'
+             FOR UPDATE''',
+          {'id': id},
+        );
+        if (reminder.rows.isEmpty) return false;
+        await connection.execute(
+          '''UPDATE reminders SET read_at = COALESCE(read_at, CURRENT_TIMESTAMP)
+             WHERE reminder_id = :id''',
+          {'id': id},
+        );
+        return true;
+      });
+
   static Future<int> _insertPayment(
     MySQLConnection connection,
     Map<String, Object?> data, {
