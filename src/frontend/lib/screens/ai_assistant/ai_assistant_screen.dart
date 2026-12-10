@@ -1,9 +1,16 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:speech_to_text/speech_recognition_result.dart';
+import 'package:speech_to_text/speech_recognition_error.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 import 'package:src/providers/assistant_provider.dart';
 import 'package:src/providers/fleet_provider.dart';
+import 'package:src/providers/invoice_provider.dart';
 
 import '../../models/chat_message.dart';
+import '../../theme/rent_easy_theme.dart';
 
 class AiAssistantScreen extends StatefulWidget {
   const AiAssistantScreen({super.key});
@@ -21,18 +28,134 @@ class AiAssistantScreen extends StatefulWidget {
 }
 
 class _AiAssistantScreenState extends State<AiAssistantScreen> {
-  static const Color navyBlue = Color(0xFF071957);
-  static const Color bubbleGrey = Color(0xFFF1F1F5);
-  static const Color userGrey = Color(0xFFD9D9D9);
+  static final SpeechToText _speech = SpeechToText();
+  static Future<bool>? _speechInitialization;
+  static _AiAssistantScreenState? _activeScreen;
 
   final _controller = TextEditingController();
   final _scroll = ScrollController();
+  String _textBeforeListening = '';
+  bool _speechAvailable = false;
+  bool _isListening = false;
+  bool _receivedSpeechResult = false;
+  bool _speechErrorOccurred = false;
+  bool _composerExpanded = false;
 
   @override
   void dispose() {
+    if (identical(_activeScreen, this)) _activeScreen = null;
+    if (_isListening) unawaited(_speech.stop());
     _controller.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _activeScreen = this;
+    unawaited(_initializeSpeech());
+  }
+
+  Future<bool> _initializeSpeech() async {
+    try {
+      _speechInitialization ??= _speech.initialize(
+        onStatus: (status) => _activeScreen?._handleSpeechStatus(status),
+        onError: (error) => _activeScreen?._handleSpeechError(error),
+      );
+      final available = await _speechInitialization!;
+      if (mounted) setState(() => _speechAvailable = available);
+      return available;
+    } catch (_) {
+      if (mounted) setState(() => _speechAvailable = false);
+      return false;
+    }
+  }
+
+  void _handleSpeechStatus(String status) {
+    if (!mounted) return;
+    setState(() => _isListening = status == 'listening');
+    if (status == 'done' && !_receivedSpeechResult && !_speechErrorOccurred) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No words were recognized. Check the microphone and try again.',
+          ),
+        ),
+      );
+    }
+  }
+
+  void _handleSpeechError(SpeechRecognitionError error) {
+    if (!mounted) return;
+    _speechErrorOccurred = true;
+    setState(() => _isListening = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Speech recognition failed (${error.errorMsg}). Check permissions and try again.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _toggleVoiceInput() async {
+    if (_speech.isListening) {
+      await _speech.stop();
+      if (mounted) setState(() => _isListening = false);
+      return;
+    }
+
+    if (!_speechAvailable && !await _initializeSpeech()) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Speech recognition is unavailable on this device.'),
+          ),
+        );
+      }
+      return;
+    }
+
+    _textBeforeListening = _controller.text.trim();
+    _receivedSpeechResult = false;
+    _speechErrorOccurred = false;
+    try {
+      await _speech.listen(onResult: _onSpeechResult);
+      if (mounted) setState(() => _isListening = _speech.isListening);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isListening = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not start speech recognition.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _cancelVoiceInput() async {
+    _speechErrorOccurred = true;
+    await _speech.cancel();
+    _controller.value = TextEditingValue(
+      text: _textBeforeListening,
+      selection: TextSelection.collapsed(offset: _textBeforeListening.length),
+    );
+    if (mounted) setState(() => _isListening = false);
+  }
+
+  void _onSpeechResult(SpeechRecognitionResult result) {
+    final recognizedText = result.recognizedWords.trim();
+    if (recognizedText.isNotEmpty) _receivedSpeechResult = true;
+    final text = recognizedText.isEmpty
+        ? _textBeforeListening
+        : _textBeforeListening.isEmpty
+        ? recognizedText
+        : '$_textBeforeListening $recognizedText';
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    if (mounted) setState(() => _isListening = !result.finalResult);
   }
 
   Future<void> _send(String text) async {
@@ -41,7 +164,8 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
 
     final assistant = context.read<AssistantProvider>();
     final vehicles = context.read<FleetProvider>().vehicles;
-    final future = assistant.ask(text, vehicles);
+    final invoices = context.read<InvoiceProvider>().invoices;
+    final future = assistant.ask(text, vehicles, invoices: invoices);
     _scrollToEnd();
     await future;
     _scrollToEnd();
@@ -58,37 +182,27 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     });
   }
 
+  bool _textUsesMultipleLines(double width) {
+    final text = _controller.text;
+    if (text.isEmpty) return false;
+
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: Theme.of(context).textTheme.bodyMedium),
+      textDirection: Directionality.of(context),
+    )..layout(maxWidth: width);
+    return painter.computeLineMetrics().length > 1;
+  }
+
   @override
   Widget build(BuildContext context) {
     final assistant = context.watch<AssistantProvider>();
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: RentEasyTheme.canvas,
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Back',
-                    icon: const Icon(Icons.chevron_left, size: 28),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                  const Expanded(
-                    child: Text(
-                      'AI Assistant',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  _buildNewChatButton(assistant),
-                ],
-              ),
-            ),
+            _buildHeader(assistant),
             _buildSuggestions(),
             Expanded(
               child: ListView.separated(
@@ -117,38 +231,67 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     );
   }
 
+  Widget _buildHeader(AssistantProvider assistant) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Back',
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.arrow_back),
+            style: IconButton.styleFrom(
+              backgroundColor: RentEasyTheme.neutralContainer,
+              foregroundColor: RentEasyTheme.ink,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'AI Assistant',
+              style: Theme.of(context).textTheme.headlineLarge,
+            ),
+          ),
+          _buildNewChatButton(assistant),
+        ],
+      ),
+    );
+  }
+
   Widget _buildNewChatButton(AssistantProvider assistant) {
     final canReset = assistant.messages.length > 1 || assistant.thinking;
 
     return Tooltip(
       message: 'New chat',
-      child: GestureDetector(
-        onTap: canReset
+      child: IconButton(
+        onPressed: canReset
             ? () => context.read<AssistantProvider>().newChat()
             : null,
-        child: CircleAvatar(
-          radius: 17,
-          backgroundColor: Colors.grey.shade300,
-          child: Icon(
-            Icons.add_comment_outlined,
-            size: 19,
-            color: canReset ? Colors.black : Colors.grey.shade500,
-          ),
+        style: IconButton.styleFrom(
+          backgroundColor: RentEasyTheme.neutralContainer,
+          foregroundColor: RentEasyTheme.ink,
+          disabledForegroundColor: RentEasyTheme.muted,
         ),
+        icon: const Icon(Icons.add_comment_outlined),
       ),
     );
   }
 
   Widget _buildSuggestions() {
     return SizedBox(
-      height: 44,
+      height: 48,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
-          _suggestion(Icons.directions_car, 'Available vehicles today'),
+          _suggestion(
+            Icons.directions_car_outlined,
+            'Available vehicles today',
+          ),
           _suggestion(Icons.warning_amber_rounded, 'Overdue rentals'),
-          _suggestion(Icons.edit_outlined, 'QAA 1234 history'),
+          _suggestion(Icons.history, 'QAA 1234 history'),
+          _suggestion(Icons.shield_outlined, 'Insurance alerts'),
+          _suggestion(Icons.bar_chart_outlined, 'Financial summaries'),
         ],
       ),
     );
@@ -157,20 +300,25 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   Widget _suggestion(IconData icon, String label) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: GestureDetector(
-        onTap: () => _send(label),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: bubbleGrey,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, size: 18, color: Colors.grey.shade700),
-              const SizedBox(width: 8),
-              Text(label, style: const TextStyle(fontSize: 13)),
-            ],
+      child: Material(
+        color: RentEasyTheme.neutralContainer,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          onTap: () => _send(label),
+          borderRadius: BorderRadius.circular(999),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: RentEasyTheme.neutralInk),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelMedium
+                      ?.copyWith(color: RentEasyTheme.ink),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -188,10 +336,14 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: userGrey,
+              color: RentEasyTheme.primary,
               borderRadius: BorderRadius.circular(18),
             ),
-            child: Text(message.text, style: const TextStyle(fontSize: 14)),
+            child: Text(
+              message.text,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: RentEasyTheme.onPrimary),
+            ),
           ),
         ),
       );
@@ -205,12 +357,16 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           height: 36,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: userGrey,
+            color: RentEasyTheme.primary,
             borderRadius: BorderRadius.circular(10),
           ),
           child: const Text(
             'AI',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: RentEasyTheme.onPrimary,
+            ),
           ),
         ),
         const SizedBox(width: 8),
@@ -218,19 +374,47 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: bubbleGrey,
+              color: RentEasyTheme.surface,
+              border: Border.all(color: RentEasyTheme.outline),
               borderRadius: BorderRadius.circular(18),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(message.text, style: const TextStyle(fontSize: 14)),
+                if (message.layout case final layout?)
+                  _buildStructuredReply(layout)
+                else
+                  Text(
+                    message.text,
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: RentEasyTheme.ink),
+                  ),
                 if (message.showDisclaimer) ...[
                   const SizedBox(height: 10),
-                  Text(
-                    'AI-generated content may be inaccurate. Please verify '
-                    'when necessary.',
-                    style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 1),
+                        child: Icon(
+                          Icons.info_outline,
+                          size: 12,
+                          color: RentEasyTheme.muted,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          'AI-generated content may be inaccurate. Please '
+                          'verify when necessary.',
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: RentEasyTheme.muted,
+                                fontSize: 9,
+                              ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ],
@@ -241,55 +425,251 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     );
   }
 
-  Widget _buildInputBar(AssistantProvider assistant) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 6, 6, 6),
-        decoration: BoxDecoration(
-          color: userGrey,
-          borderRadius: BorderRadius.circular(32),
-        ),
-        child: Row(
+  Widget _buildStructuredReply(AssistantReplyLayout layout) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
+            Icon(layout.icon, size: 17, color: RentEasyTheme.primary),
+            const SizedBox(width: 7),
             Expanded(
-              child: TextField(
-                controller: _controller,
-                textInputAction: TextInputAction.send,
-                onSubmitted: _send,
-                decoration: InputDecoration(
-                  hintText: 'Type your question...',
-                  hintStyle: TextStyle(color: Colors.grey.shade600),
-                  border: InputBorder.none,
+              child: Text(
+                layout.title,
+                style: textTheme.titleSmall?.copyWith(
+                  color: RentEasyTheme.ink,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            ),
-            IconButton(
-              tooltip: 'Voice input',
-              style: IconButton.styleFrom(
-                backgroundColor: const Color(0xFFC4C4D0),
-              ),
-              icon: const Icon(Icons.mic, color: Colors.black87),
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Voice input is not available yet.'),
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            IconButton(
-              tooltip: 'Send',
-              style: IconButton.styleFrom(
-                backgroundColor: navyBlue,
-                foregroundColor: Colors.white,
-              ),
-              icon: const Icon(Icons.arrow_upward),
-              onPressed: assistant.thinking
-                  ? null
-                  : () => _send(_controller.text),
             ),
           ],
         ),
+        if (layout.intro case final intro?) ...[
+          const SizedBox(height: 4),
+          Text(
+            intro,
+            style: textTheme.bodySmall?.copyWith(color: RentEasyTheme.muted),
+          ),
+        ],
+        const SizedBox(height: 10),
+        if (layout.cards.isEmpty)
+          Text(
+            'No matching records found.',
+            style: textTheme.bodySmall?.copyWith(color: RentEasyTheme.muted),
+          )
+        else
+          ...layout.cards.map(_buildReplyCard),
+      ],
+    );
+  }
+
+  Widget _buildReplyCard(AssistantReplyCard card) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+      decoration: BoxDecoration(
+        color: RentEasyTheme.surface,
+        border: Border.all(color: RentEasyTheme.outline),
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  card.title,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: RentEasyTheme.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (card.subtitle case final subtitle?) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: RentEasyTheme.neutralInk,
+                    ),
+                  ),
+                ],
+                if (card.detail case final detail?) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    detail,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: RentEasyTheme.muted,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (card.trailing case final trailing?) ...[
+            const SizedBox(width: 8),
+            Text(
+              trailing,
+              textAlign: TextAlign.end,
+              style: textTheme.labelSmall?.copyWith(
+                color: card.trailingColor ?? RentEasyTheme.ink,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInputBar(AssistantProvider assistant) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_isListening) ...[
+            Padding(
+              padding: const EdgeInsets.only(left: 12, bottom: 6),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.graphic_eq,
+                    size: 16,
+                    color: RentEasyTheme.error,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Listening... Tap X to stop.',
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: RentEasyTheme.error),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          Container(
+            decoration: BoxDecoration(
+              color: RentEasyTheme.surface,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: RentEasyTheme.outline),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x10000000),
+                  blurRadius: 14,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final reservedWidth = _isListening ? 184 : 136;
+                final textWidth = (constraints.maxWidth - reservedWidth)
+                    .clamp(1, constraints.maxWidth)
+                    .toDouble();
+                final showExpandButton =
+                    _composerExpanded || _textUsesMultipleLines(textWidth);
+
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (_isListening)
+                      IconButton(
+                        tooltip: 'Cancel voice input',
+                        style: IconButton.styleFrom(
+                          backgroundColor: RentEasyTheme.neutralContainer,
+                          foregroundColor: RentEasyTheme.neutralInk,
+                        ),
+                        icon: const Icon(Icons.close),
+                        onPressed: _cancelVoiceInput,
+                      ),
+                    Expanded(
+                      child: TextField(
+                        controller: _controller,
+                        minLines: 1,
+                        maxLines: _composerExpanded ? 8 : 2,
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          filled: false,
+                          hintText: 'Ask a question...',
+                          hintStyle: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: RentEasyTheme.muted),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 12,
+                          ),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
+                          errorBorder: InputBorder.none,
+                          focusedErrorBorder: InputBorder.none,
+                        ),
+                      ),
+                    ),
+                    if (showExpandButton)
+                      IconButton(
+                        tooltip: _composerExpanded
+                            ? 'Collapse message field'
+                            : 'Expand message field',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => setState(
+                          () => _composerExpanded = !_composerExpanded,
+                        ),
+                        icon: Icon(
+                          _composerExpanded
+                              ? Icons.close_fullscreen
+                              : Icons.open_in_full,
+                          size: 20,
+                          color: RentEasyTheme.muted,
+                        ),
+                      ),
+                    IconButton(
+                      tooltip: _isListening
+                          ? 'Stop voice input and keep text'
+                          : 'Start voice input',
+                      style: IconButton.styleFrom(
+                        backgroundColor: _isListening
+                            ? RentEasyTheme.errorContainer
+                            : Colors.transparent,
+                        foregroundColor: _isListening
+                            ? RentEasyTheme.error
+                            : RentEasyTheme.muted,
+                      ),
+                      icon: Icon(
+                        _isListening
+                            ? Icons.stop_circle
+                            : Icons.mic_none_outlined,
+                      ),
+                      onPressed: _toggleVoiceInput,
+                    ),
+                    IconButton(
+                      tooltip: 'Send',
+                      style: IconButton.styleFrom(
+                        backgroundColor: RentEasyTheme.primary,
+                        foregroundColor: RentEasyTheme.onPrimary,
+                        disabledBackgroundColor: RentEasyTheme.neutralContainer,
+                        disabledForegroundColor: RentEasyTheme.muted,
+                      ),
+                      icon: const Icon(Icons.arrow_upward),
+                      onPressed: assistant.thinking
+                          ? null
+                          : () => _send(_controller.text),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

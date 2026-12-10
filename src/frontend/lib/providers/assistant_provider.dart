@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../mock_data/assistant_replies.dart';
 import '../models/chat_message.dart';
+import '../models/invoice.dart';
 import '../models/vehicle.dart';
 
 class AssistantProvider extends ChangeNotifier {
@@ -20,7 +21,11 @@ class AssistantProvider extends ChangeNotifier {
   List<ChatMessage> get messages => UnmodifiableListView(_messages);
   bool get thinking => _thinking;
 
-  Future<void> ask(String question, List<VehicleData> vehicles) async {
+  Future<void> ask(
+    String question,
+    List<VehicleData> vehicles, {
+    List<InvoiceData> invoices = const [],
+  }) async {
     final text = question.trim();
     if (text.isEmpty || _thinking) return;
 
@@ -32,7 +37,12 @@ class AssistantProvider extends ChangeNotifier {
     if (replyDelay > Duration.zero) await Future.delayed(replyDelay);
     if (_disposed || chatId != _chatId) return; // chat was reset meanwhile
 
-    _messages.add(ChatMessage.ai(buildAssistantReply(text, vehicles)));
+    _messages.add(
+      ChatMessage.ai(
+        buildAssistantReply(text, vehicles, invoices: invoices),
+        layout: buildAssistantReplyLayout(text, vehicles, invoices: invoices),
+      ),
+    );
     _thinking = false;
     notifyListeners();
   }
