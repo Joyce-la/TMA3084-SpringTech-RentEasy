@@ -4,7 +4,9 @@ import 'package:src/providers/maintenance_provider.dart';
 import 'package:src/models/maintenance_record.dart';
 import 'package:src/screens/maintenance/maintenance_details_screen.dart';
 import 'package:src/screens/maintenance/maintenance_form_screen.dart';
+import 'package:src/theme/rent_easy_theme.dart';
 import 'package:src/widgets/maintenance_card.dart';
+import 'package:src/widgets/status_filter_chip.dart';
 
 class MaintenanceScreen extends StatelessWidget {
   const MaintenanceScreen({super.key});
@@ -19,31 +21,43 @@ class MaintenanceScreen extends StatelessWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 10, 24, 8),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
           child: SizedBox(
             height: 48,
             child: TextField(
               key: const Key('maintenance-search'),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: RentEasyTheme.ink),
               onChanged: maintenance.setSearchQuery,
               decoration: InputDecoration(
                 hintText: 'Search service, plate or model',
                 prefixIcon: const Icon(Icons.search),
                 filled: true,
-                fillColor: const Color(0xFFF1F1F5),
+                fillColor: RentEasyTheme.surface,
                 contentPadding: EdgeInsets.zero,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
+                  borderRadius: BorderRadius.circular(999),
+                  borderSide: const BorderSide(color: RentEasyTheme.outline),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(999),
+                  borderSide: const BorderSide(color: RentEasyTheme.outline),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(999),
+                  borderSide: const BorderSide(
+                    color: RentEasyTheme.primary,
+                    width: 1.5,
+                  ),
                 ),
               ),
             ),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: SizedBox(
-            height: 42,
+            height: 48,
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
@@ -57,54 +71,9 @@ class MaintenanceScreen extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: records.isEmpty
-                    ? Center(
-                        child: Text(
-                          'No maintenance records found.',
-                          style: TextStyle(color: Colors.grey.shade600),
-                        ),
-                      )
-                    : ListView.separated(
-                        // Leave room for the floating Add button so the final
-                        // card can scroll completely above it.
-                        padding: const EdgeInsets.fromLTRB(24, 14, 24, 96),
-                        itemCount: records.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          final record = records[index];
-                          final status = maintenance.statusFor(record);
-                          final vehicle = maintenance.vehicleFor(
-                            record.vehicleId,
-                          );
-                          return MaintenanceCard(
-                            key: ValueKey(record.maintenanceId),
-                            serviceName: record.serviceType,
-                            plateNumber:
-                                vehicle?.plateNumber ?? 'Unknown vehicle',
-                            vehicleName: vehicle?.name ?? '',
-                            dateLabel: _dateLabel(record, status),
-                            status: status,
-                            actionLabel: record.category.isCompliance
-                                ? 'Mark as renewed'
-                                : 'Mark as done',
-                            onTap: () => Navigator.push<void>(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => MaintenanceDetailsScreen(
-                                  maintenanceId: record.maintenanceId,
-                                ),
-                              ),
-                            ),
-                            onMarkDone: maintenance.canMarkAsDone(record)
-                                ? () => maintenance.markAsDone(
-                                    record.maintenanceId,
-                                  )
-                                : null,
-                          );
-                        },
-                      ),
+                child: _recordsContent(context, maintenance, records),
               ),
-              Positioned(right: 24, bottom: 14, child: _addButton(context)),
+              Positioned(right: 16, bottom: 14, child: _addButton(context)),
             ],
           ),
         ),
@@ -112,68 +81,120 @@ class MaintenanceScreen extends StatelessWidget {
     );
   }
 
-  Widget _addButton(BuildContext context) => FilledButton.icon(
-    onPressed: () => Navigator.push<MaintenanceRecord>(
-      context,
-      MaterialPageRoute(builder: (_) => const MaintenanceFormScreen()),
-    ),
-    style: FilledButton.styleFrom(
-      backgroundColor: const Color(0xFF071957),
-      foregroundColor: Colors.white,
-      minimumSize: const Size(48, 48),
-      shape: const StadiumBorder(),
-    ),
-    icon: const Icon(Icons.add),
-    label: const Text(
-      'Add',
-      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-    ),
-  );
-
-  Widget _filterChip(MaintenanceProvider provider, String label) {
-    final selected = provider.selectedStatus == label;
-    final count = provider.countFor(label);
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: GestureDetector(
-        onTap: () => provider.setSelectedStatus(label),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: selected ? const Color(0xFF071957) : const Color(0xFFEDEDF2),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Row(
+  Widget _recordsContent(
+    BuildContext context,
+    MaintenanceProvider maintenance,
+    List<MaintenanceRecord> records,
+  ) {
+    if (records.isEmpty && maintenance.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (records.isEmpty && maintenance.errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? Colors.white : Colors.grey.shade700,
-                ),
+                'Unable to load maintenance records. ${maintenance.errorMessage}',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: RentEasyTheme.muted),
               ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: selected ? Colors.white24 : const Color(0xFFD0D2DC),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  count.toString(),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: selected ? Colors.white : Colors.grey.shade700,
-                  ),
-                ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: maintenance.isLoading ? null : maintenance.refresh,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
               ),
             ],
           ),
         ),
+      );
+    }
+    if (records.isEmpty) {
+      return Center(
+        child: Text(
+          'No maintenance records found.',
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: RentEasyTheme.muted),
+        ),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: maintenance.refresh,
+      child: ListView.separated(
+        // Leave room for the floating Add button so the final card can scroll
+        // completely above it.
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
+        itemCount: records.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final record = records[index];
+          final status = maintenance.statusFor(record);
+          final vehicle = maintenance.vehicleFor(record.vehicleId);
+          return MaintenanceCard(
+            key: ValueKey(record.maintenanceId),
+            serviceName: record.serviceType,
+            plateNumber: vehicle?.plateNumber ?? 'Unknown vehicle',
+            vehicleName: vehicle?.name ?? '',
+            dateLabel: _dateLabel(record, status),
+            status: status,
+            actionLabel: record.category.isCompliance
+                ? 'Mark as renewed'
+                : 'Mark as done',
+            onTap: () => Navigator.push<void>(
+              context,
+              MaterialPageRoute(
+                builder: (_) => MaintenanceDetailsScreen(
+                  maintenanceId: record.maintenanceId,
+                ),
+              ),
+            ),
+            onMarkDone: maintenance.canMarkAsDone(record)
+                ? () => _markAsDone(context, maintenance, record.maintenanceId)
+                : null,
+          );
+        },
       ),
+    );
+  }
+
+  Future<void> _markAsDone(
+    BuildContext context,
+    MaintenanceProvider maintenance,
+    int maintenanceId,
+  ) async {
+    final saved = await maintenance.markAsDoneRemote(maintenanceId);
+    if (!saved && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            maintenance.errorMessage ?? 'Unable to update this record.',
+          ),
+        ),
+      );
+    }
+  }
+
+  Widget _addButton(BuildContext context) => FloatingActionButton(
+    onPressed: () => Navigator.push<MaintenanceRecord>(
+      context,
+      MaterialPageRoute(builder: (_) => const MaintenanceFormScreen()),
+    ),
+    backgroundColor: RentEasyTheme.primary,
+    foregroundColor: RentEasyTheme.onPrimary,
+    tooltip: 'Add maintenance record',
+    child: const Icon(Icons.add),
+  );
+
+  Widget _filterChip(MaintenanceProvider provider, String label) {
+    return StatusFilterChip(
+      label: label,
+      count: provider.countFor(label),
+      selected: provider.selectedStatus == label,
+      onSelected: () => provider.setSelectedStatus(label),
     );
   }
 
