@@ -31,6 +31,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
   String _method = 'Cash';
   late DateTime _paymentDate;
   bool _touched = false;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -406,7 +407,9 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
       secondaryLabel: 'Cancel',
       primaryLabel: 'Save payment',
       onSecondaryPressed: () => Navigator.of(context).pop(),
-      onPrimaryPressed: _canSave ? () => _savePayment(context) : null,
+      onPrimaryPressed: _canSave && !_isSaving
+          ? () => _savePayment(context)
+          : null,
       primaryKey: const Key('save-payment'),
     );
   }
@@ -588,7 +591,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
     }
   }
 
-  void _savePayment(BuildContext context) {
+  Future<void> _savePayment(BuildContext context) async {
     if (!_canSave) return;
     final total = _parse(_totalController);
     final rental = _parse(_rentalController);
@@ -597,6 +600,35 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
     final current = provider.invoices.firstWhere(
       (item) => item.invoiceNumber == widget.invoice.invoiceNumber,
     );
+    if (provider.isApiEnabled) {
+      final depositProvider = context.read<DepositProvider>();
+      final matchingDeposit = depositProvider.deposits
+          .where((item) => item.invoiceNumber == current.invoiceNumber)
+          .firstOrNull;
+      setState(() => _isSaving = true);
+      try {
+        await provider.submitPayment(
+          invoice: current,
+          depositId: matchingDeposit?.depositId,
+          totalAmount: total,
+          rentalAmount: rental,
+          depositAmount: deposit,
+          method: _method,
+          reference: _referenceController.text,
+          date: _paymentDate,
+        );
+        await depositProvider.refresh();
+        if (context.mounted) Navigator.of(context).pop();
+      } catch (error) {
+        if (!context.mounted) return;
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+      return;
+    }
+
     final paidAmount = current.paidAmount + total;
     final payments = <InvoicePaymentData>[
       if (rental > 0)

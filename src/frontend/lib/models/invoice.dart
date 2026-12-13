@@ -2,6 +2,7 @@ enum InvoicePaymentStatus { unpaid, partiallyPaid, paid }
 
 class InvoiceData {
   const InvoiceData({
+    this.invoiceId,
     required this.invoiceNumber,
     required this.customerName,
     required this.carType,
@@ -20,6 +21,7 @@ class InvoiceData {
     required this.payments,
   });
 
+  final int? invoiceId;
   final String invoiceNumber;
   final String customerName;
   final String carType;
@@ -48,6 +50,7 @@ class InvoiceData {
     List<InvoicePaymentData>? payments,
   }) {
     return InvoiceData(
+      invoiceId: invoiceId,
       invoiceNumber: invoiceNumber,
       customerName: customerName,
       carType: carType,

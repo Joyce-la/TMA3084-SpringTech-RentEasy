@@ -179,9 +179,32 @@ class _DepositScreenState extends State<DepositScreen> {
 
             const SizedBox(height: 16),
 
+            if (depositProvider.errorMessage != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Unable to load deposits: ${depositProvider.errorMessage}',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: RentEasyTheme.error,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: depositProvider.refresh,
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+
             // Deposit list
             Expanded(
-              child: ShaderMask(
+              child: depositProvider.isLoading && depositProvider.deposits.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : ShaderMask(
                 shaderCallback: (rect) {
                   final colors = <Color>[];
                   final stops = <double>[];

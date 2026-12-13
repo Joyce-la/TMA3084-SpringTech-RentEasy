@@ -880,6 +880,11 @@ SELECT i.invoice_id, i.rental_id, i.invoice_no,
 SELECT d.deposit_id, d.rental_id, d.deposit_amount,
       d.checking_start_datetime, d.refund_due_datetime, d.status, d.is_deducted,
       d.refunded_amount, d.description, d.created_at, d.updated_at,
+      COALESCE((SELECT SUM(p.payment_amount) FROM payments p
+        WHERE p.deposit_id = d.deposit_id AND p.payment_type = 'deposit'), 0)
+        AS collected_amount,
+      COALESCE((SELECT SUM(x.amount) FROM deposit_deductions x
+        WHERE x.deposit_id = d.deposit_id), 0) AS deducted_amount,
       r.start_datetime, r.end_datetime, c.customer_id, c.full_name AS customer_name,
       v.vehicle_id, v.plate_no, v.model, v.category, i.invoice_no
     FROM deposits d JOIN rentals r ON r.rental_id = d.rental_id
