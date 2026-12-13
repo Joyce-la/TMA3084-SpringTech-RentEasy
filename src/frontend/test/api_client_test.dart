@@ -15,7 +15,10 @@ void main() {
         expect(request.headers['authorization'], 'Bearer test-token');
         expect(request.headers['accept'], 'application/json');
         return http.Response(
-          jsonEncode({'success': true, 'data': {'ready': true}}),
+          jsonEncode({
+            'success': true,
+            'data': {'ready': true},
+          }),
           200,
         );
       }),

@@ -66,9 +66,7 @@ class InvoiceProvider extends ChangeNotifier {
   }) async {
     final api = _api;
     if (api == null) {
-      throw const ApiException(
-        'Payment submission requires the Payments API.',
-      );
+      throw const ApiException('Payment submission requires the Payments API.');
     }
     final invoiceId = invoice.invoiceId;
     if (invoiceId == null) {

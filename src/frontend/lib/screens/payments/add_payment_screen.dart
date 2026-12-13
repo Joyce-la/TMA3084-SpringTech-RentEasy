@@ -622,9 +622,8 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
       } catch (error) {
         if (!context.mounted) return;
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
       }
       return;
     }

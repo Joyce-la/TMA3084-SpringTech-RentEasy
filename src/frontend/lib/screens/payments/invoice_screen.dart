@@ -147,9 +147,8 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                     Expanded(
                       child: Text(
                         'Unable to load invoices: ${invoiceProvider.errorMessage}',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: RentEasyTheme.error,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: RentEasyTheme.error),
                       ),
                     ),
                     TextButton(
@@ -160,7 +159,8 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 ),
               ),
             Expanded(
-              child: invoiceProvider.isLoading && invoiceProvider.invoices.isEmpty
+              child:
+                  invoiceProvider.isLoading && invoiceProvider.invoices.isEmpty
                   ? const Center(child: CircularProgressIndicator())
                   : visibleInvoices.isEmpty
                   ? Center(

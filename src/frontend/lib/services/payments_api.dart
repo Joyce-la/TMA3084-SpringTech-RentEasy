@@ -18,73 +18,79 @@ class PaymentsApi {
       final payment = _asMap(record, 'Payment');
       final invoiceId = _int(payment['invoice_id']);
       if (invoiceId == null) continue;
-      paymentsByInvoice.putIfAbsent(invoiceId, () => []).add(
-        _invoicePaymentFromJson(payment),
-      );
+      paymentsByInvoice
+          .putIfAbsent(invoiceId, () => [])
+          .add(_invoicePaymentFromJson(payment));
     }
 
-    return _asList(results[0], 'Invoice list').map((item) {
-      final json = _asMap(item, 'Invoice');
-      final invoiceId = _requiredInt(json['invoice_id'], 'invoice_id');
-      final rentalTotal = _number(json['rental_total'], 'rental_total');
-      final deposit = _number(json['deposit_amount'], 'deposit_amount');
-      return InvoiceData(
-        invoiceId: invoiceId,
-        invoiceNumber: _string(json['invoice_no']),
-        customerName: _string(json['customer_name']),
-        carType: _vehicleDescription(json),
-        plateNumber: _string(json['plate_no']),
-        date: _displayDate(json['issue_date']),
-        pickupDate: _displayDate(json['start_datetime']),
-        returnDate: _displayDate(json['end_datetime']),
-        rental: rentalTotal,
-        delivery: 0,
-        outstation: 0,
-        deposit: deposit,
-        addOns: 0,
-        discount: 0,
-        paidAmount: _number(json['paid_amount'], 'paid_amount'),
-        status: _invoiceStatus(json['payment_status']),
-        payments: List.unmodifiable(paymentsByInvoice[invoiceId] ?? const []),
-      );
-    }).toList(growable: false);
+    return _asList(results[0], 'Invoice list')
+        .map((item) {
+          final json = _asMap(item, 'Invoice');
+          final invoiceId = _requiredInt(json['invoice_id'], 'invoice_id');
+          final rentalTotal = _number(json['rental_total'], 'rental_total');
+          final deposit = _number(json['deposit_amount'], 'deposit_amount');
+          return InvoiceData(
+            invoiceId: invoiceId,
+            invoiceNumber: _string(json['invoice_no']),
+            customerName: _string(json['customer_name']),
+            carType: _vehicleDescription(json),
+            plateNumber: _string(json['plate_no']),
+            date: _displayDate(json['issue_date']),
+            pickupDate: _displayDate(json['start_datetime']),
+            returnDate: _displayDate(json['end_datetime']),
+            rental: rentalTotal,
+            delivery: 0,
+            outstation: 0,
+            deposit: deposit,
+            addOns: 0,
+            discount: 0,
+            paidAmount: _number(json['paid_amount'], 'paid_amount'),
+            status: _invoiceStatus(json['payment_status']),
+            payments: List.unmodifiable(
+              paymentsByInvoice[invoiceId] ?? const [],
+            ),
+          );
+        })
+        .toList(growable: false);
   }
 
   Future<List<DepositData>> getDeposits() async {
     final data = await apiClient.get('/payments/deposits');
-    return _asList(data, 'Deposit list').map((item) {
-      final json = _asMap(item, 'Deposit');
-      final deductedAmount = _number(
-        json['deducted_amount'],
-        'deducted_amount',
-      );
-      final description = _string(json['description']);
-      final detail = deductedAmount > 0
-          ? 'Deducted RM ${deductedAmount.toStringAsFixed(2)}'
-                '${description.isEmpty ? '' : ' · $description'}'
-          : description.isEmpty
-          ? _depositStatusLabel(json['status'])
-          : description;
-      return DepositData(
-        depositId: _requiredInt(json['deposit_id'], 'deposit_id'),
-        invoiceNumber: _string(json['invoice_no']).isEmpty
-            ? 'Rental ${_string(json['rental_id'])}'
-            : _string(json['invoice_no']),
-        customerName: _string(json['customer_name']),
-        plateNumber: _string(json['plate_no']),
-        carType: _vehicleDescription(json),
-        status: _depositStatus(json['status']),
-        collectedAmount: _number(
-          json['collected_amount'],
-          'collected_amount',
-        ),
-        statusDetail: detail,
-        returnedDate: _displayDate(json['end_datetime']),
-        refundedAmount: _number(json['refunded_amount'], 'refunded_amount'),
-        depositAmount: _number(json['deposit_amount'], 'deposit_amount'),
-        deductedAmount: deductedAmount,
-      );
-    }).toList(growable: false);
+    return _asList(data, 'Deposit list')
+        .map((item) {
+          final json = _asMap(item, 'Deposit');
+          final deductedAmount = _number(
+            json['deducted_amount'],
+            'deducted_amount',
+          );
+          final description = _string(json['description']);
+          final detail = deductedAmount > 0
+              ? 'Deducted RM ${deductedAmount.toStringAsFixed(2)}'
+                    '${description.isEmpty ? '' : ' · $description'}'
+              : description.isEmpty
+              ? _depositStatusLabel(json['status'])
+              : description;
+          return DepositData(
+            depositId: _requiredInt(json['deposit_id'], 'deposit_id'),
+            invoiceNumber: _string(json['invoice_no']).isEmpty
+                ? 'Rental ${_string(json['rental_id'])}'
+                : _string(json['invoice_no']),
+            customerName: _string(json['customer_name']),
+            plateNumber: _string(json['plate_no']),
+            carType: _vehicleDescription(json),
+            status: _depositStatus(json['status']),
+            collectedAmount: _number(
+              json['collected_amount'],
+              'collected_amount',
+            ),
+            statusDetail: detail,
+            returnedDate: _displayDate(json['end_datetime']),
+            refundedAmount: _number(json['refunded_amount'], 'refunded_amount'),
+            depositAmount: _number(json['deposit_amount'], 'deposit_amount'),
+            deductedAmount: deductedAmount,
+          );
+        })
+        .toList(growable: false);
   }
 
   Future<void> recordPayment({
@@ -98,9 +104,7 @@ class PaymentsApi {
     required DateTime date,
   }) async {
     if (depositAmount > 0 && depositId == null) {
-      throw const ApiException(
-        'This invoice has no linked deposit record.',
-      );
+      throw const ApiException('This invoice has no linked deposit record.');
     }
     final allocations = <Map<String, Object?>>[
       if (rentalAmount > 0)
@@ -170,9 +174,7 @@ class PaymentsApi {
     );
   }
 
-  static InvoicePaymentData _invoicePaymentFromJson(
-    Map<String, dynamic> json,
-  ) {
+  static InvoicePaymentData _invoicePaymentFromJson(Map<String, dynamic> json) {
     final type = _string(json['payment_type']);
     final amount = _number(json['payment_amount'], 'payment_amount');
     final isDeposit =

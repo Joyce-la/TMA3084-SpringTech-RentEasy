@@ -162,12 +162,13 @@ class DepositProvider extends ChangeNotifier {
         'This deposit has no database ID and cannot be refunded.',
       );
     }
-    final remainingDeduction = (deposit.totalDepositAmount -
-            refundAmount -
-            (deposit.refundedAmount ?? 0) -
-            deposit.deductedAmount)
-        .clamp(0.0, deposit.totalDepositAmount)
-        .toDouble();
+    final remainingDeduction =
+        (deposit.totalDepositAmount -
+                refundAmount -
+                (deposit.refundedAmount ?? 0) -
+                deposit.deductedAmount)
+            .clamp(0.0, deposit.totalDepositAmount)
+            .toDouble();
     try {
       await api.recordDepositRefund(
         depositId: depositId,
