@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:backend/features/payments/payment_request.dart';
-import 'package:backend/features/payments/payments_service.dart';
 import 'package:backend/features/payments/payments_repository.dart';
 import 'package:backend/features/payments/payments_scheduler.dart';
+import 'package:backend/features/payments/payments_service.dart';
 import 'package:dart_frog/dart_frog.dart';
 import 'package:mysql_dart/exception.dart';
 
@@ -36,7 +36,7 @@ class PaymentsController {
         final request = InvoiceRequest.tryParse(body, update: true);
         if (request == null) return _bad('Invalid invoice fields.');
         await service.updateInvoice(id, request);
-        return await service.invoice(id);
+        return service.invoice(id);
       },
       delete: () => service.deleteInvoice(id),
       label: 'Invoice',
@@ -56,8 +56,9 @@ class PaymentsController {
         return _created(await service.paymentTransaction(transactionId));
       }
       final request = PaymentRequest.tryParse(body);
-      if (request == null)
+      if (request == null) {
         return _bad('Invalid payment fields or payment links.');
+      }
       final id = await service.createPayment(request);
       return _created(await service.payment(id));
     },
@@ -72,10 +73,11 @@ class PaymentsController {
       get: () => service.payment(id),
       put: (body) async {
         final request = PaymentRequest.tryParse(body);
-        if (request == null)
+        if (request == null) {
           return _bad('Invalid payment fields or payment links.');
+        }
         await service.updatePayment(id, request);
-        return await service.payment(id);
+        return service.payment(id);
       },
       delete: () => service.deletePayment(id),
       label: 'Payment',
@@ -146,7 +148,7 @@ class PaymentsController {
         final request = DepositRequest.tryParse(body, update: true);
         if (request == null) return _bad('Invalid deposit fields.');
         await service.updateDeposit(id, request);
-        return await service.deposit(id);
+        return service.deposit(id);
       },
       delete: () => service.deleteDeposit(id),
       label: 'Deposit',
@@ -154,15 +156,17 @@ class PaymentsController {
   }
 
   Future<Response> createDeduction(RequestContext context, String rawId) async {
-    if (context.request.method != HttpMethod.post)
+    if (context.request.method != HttpMethod.post) {
       return _methodNotAllowed('POST');
+    }
     final id = _id(rawId);
     if (id == null) return _bad('Deposit id must be a positive integer.');
     final body = await _body(context);
     if (body is _BodyError) return body.response;
     final request = DeductionRequest.tryParse(body);
-    if (request == null)
+    if (request == null) {
       return _bad('Provide a reason and positive deduction amount.');
+    }
     return _guard(() async {
       final deductionId = await service.createDeduction(id, request);
       return _created({'deduction_id': deductionId, ...request.values});
@@ -174,15 +178,18 @@ class PaymentsController {
     String rawDepositId,
     String rawDeductionId,
   ) async {
-    if (context.request.method != HttpMethod.delete)
+    if (context.request.method != HttpMethod.delete) {
       return _methodNotAllowed('DELETE');
+    }
     final depositId = _id(rawDepositId);
     final deductionId = _id(rawDeductionId);
-    if (depositId == null || deductionId == null)
+    if (depositId == null || deductionId == null) {
       return _bad('Ids must be positive integers.');
+    }
     return _guard(() async {
-      if (!await service.deleteDeduction(depositId, deductionId))
+      if (!await service.deleteDeduction(depositId, deductionId)) {
         return _notFound('Deduction');
+      }
       return _ok({'deduction_id': deductionId});
     });
   }

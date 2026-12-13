@@ -1,9 +1,9 @@
 import 'package:backend/database/database.dart';
-import 'package:backend/features/payments/payment_model.dart';
-import 'package:backend/features/payments/invoice_model.dart';
-import 'package:backend/features/payments/deposit_model.dart';
-import 'package:backend/features/payments/deposit_deduction_model.dart';
 import 'package:backend/features/payments/database_row.dart';
+import 'package:backend/features/payments/deposit_deduction_model.dart';
+import 'package:backend/features/payments/deposit_model.dart';
+import 'package:backend/features/payments/invoice_model.dart';
+import 'package:backend/features/payments/payment_model.dart';
 import 'package:mysql_dart/mysql_dart.dart';
 
 /// Persistence operations for invoices, payments, deposits, and deductions.
@@ -25,12 +25,14 @@ class PaymentsRepository {
     if (result.rows.isEmpty) return null;
     final data = InvoiceModel.fromRow(result.rows.first.assoc()).toJson();
     final details = await DatabaseConnection.pool.execute(
-      '''SELECT charge_id, charge_type, amount, description, created_at
+      '''
+SELECT charge_id, charge_type, amount, description, created_at
          FROM rental_charges WHERE rental_id = :rental_id ORDER BY charge_id''',
       {'rental_id': data['rental_id']},
     );
     final payments = await DatabaseConnection.pool.execute(
-      '''SELECT payment_id, payment_transaction_id, invoice_id, deposit_id, payment_type,
+      '''
+SELECT payment_id, payment_transaction_id, invoice_id, deposit_id, payment_type,
                 payment_amount, payment_method, reference_no,
                 payment_date_time, receipt_number, notes, created_at
          FROM payments WHERE invoice_id = :id ORDER BY payment_date_time, payment_id''',
@@ -49,7 +51,8 @@ class PaymentsRepository {
 
   Future<int> createInvoice(Map<String, Object?> data) async {
     final result = await DatabaseConnection.pool.execute(
-      '''INSERT INTO invoices (rental_id, invoice_no, rental_total,
+      '''
+INSERT INTO invoices (rental_id, invoice_no, rental_total,
            deposit_amount, total_amount)
          SELECT r.rental_id, :invoice_no, r.rental_total,
            COALESCE(d.deposit_amount, 0),
@@ -67,13 +70,15 @@ class PaymentsRepository {
   Future<void> updateInvoice(int id, Map<String, Object?> data) async =>
       DatabaseConnection.pool.transactional((connection) async {
         await connection.execute(
-          '''UPDATE invoices SET rental_id = COALESCE(:rental_id, rental_id),
+          '''
+UPDATE invoices SET rental_id = COALESCE(:rental_id, rental_id),
            invoice_no = COALESCE(:invoice_no, invoice_no)
          WHERE invoice_id = :id''',
           {...data, 'id': id},
         );
         await connection.execute(
-          '''UPDATE invoices i JOIN rentals r ON r.rental_id = i.rental_id
+          '''
+UPDATE invoices i JOIN rentals r ON r.rental_id = i.rental_id
              LEFT JOIN deposits d ON d.rental_id = r.rental_id
              SET i.rental_total = r.rental_total,
                  i.deposit_amount = COALESCE(d.deposit_amount, 0),
@@ -94,7 +99,8 @@ class PaymentsRepository {
 
   Future<List<Map<String, Object?>>> payments() async {
     final result = await DatabaseConnection.pool.execute(
-      '''SELECT payment_id, payment_transaction_id, invoice_id, deposit_id, payment_type,
+      '''
+SELECT payment_id, payment_transaction_id, invoice_id, deposit_id, payment_type,
                 payment_amount, payment_method, reference_no,
                 payment_date_time, receipt_number, notes, created_at
          FROM payments ORDER BY payment_date_time DESC, payment_id DESC''',
@@ -106,7 +112,8 @@ class PaymentsRepository {
 
   Future<Map<String, Object?>?> payment(int id) async {
     final result = await DatabaseConnection.pool.execute(
-      '''SELECT payment_id, payment_transaction_id, invoice_id, deposit_id, payment_type,
+      '''
+SELECT payment_id, payment_transaction_id, invoice_id, deposit_id, payment_type,
                 payment_amount, payment_method, reference_no,
                 payment_date_time, receipt_number, notes, created_at
          FROM payments WHERE payment_id = :id LIMIT 1''',
@@ -120,7 +127,8 @@ class PaymentsRepository {
   Future<int> createPayment(Map<String, Object?> data) async =>
       DatabaseConnection.pool.transactional((connection) async {
         final transaction = await connection.execute(
-          '''INSERT INTO payment_transactions (receipt_number, total_amount,
+          '''
+INSERT INTO payment_transactions (receipt_number, total_amount,
              payment_method, reference_no, payment_date_time, notes)
              VALUES (:receipt_number, :payment_amount, :payment_method,
              :reference_no, COALESCE(:payment_date_time, CURRENT_TIMESTAMP), :notes)''',
@@ -141,7 +149,8 @@ class PaymentsRepository {
     List<Map<String, Object?>> allocations,
   ) async => DatabaseConnection.pool.transactional((connection) async {
     final header = await connection.execute(
-      '''INSERT INTO payment_transactions (receipt_number, total_amount,
+      '''
+INSERT INTO payment_transactions (receipt_number, total_amount,
          payment_method, reference_no, payment_date_time, notes)
          VALUES (:receipt_number, :total_amount, :payment_method, :reference_no,
          COALESCE(:payment_date_time, CURRENT_TIMESTAMP), :notes)''',
@@ -170,14 +179,16 @@ class PaymentsRepository {
 
   Future<Map<String, Object?>?> paymentTransaction(int id) async {
     final header = await DatabaseConnection.pool.execute(
-      '''SELECT payment_transaction_id, receipt_number, total_amount,
+      '''
+SELECT payment_transaction_id, receipt_number, total_amount,
          payment_method, reference_no, payment_date_time, notes, created_at
          FROM payment_transactions WHERE payment_transaction_id = :id''',
       {'id': id},
     );
     if (header.rows.isEmpty) return null;
     final allocations = await DatabaseConnection.pool.execute(
-      '''SELECT payment_id, payment_transaction_id, invoice_id, deposit_id,
+      '''
+SELECT payment_id, payment_transaction_id, invoice_id, deposit_id,
          payment_type, payment_amount, payment_method, reference_no,
          payment_date_time, receipt_number, notes, created_at
          FROM payments WHERE payment_transaction_id = :id
@@ -204,7 +215,8 @@ class PaymentsRepository {
     final old = before.rows.first.assoc();
     await _validatePayment(connection, data, exceptId: id);
     await connection.execute(
-      '''UPDATE payments SET invoice_id = :invoice_id, deposit_id = :deposit_id,
+      '''
+UPDATE payments SET invoice_id = :invoice_id, deposit_id = :deposit_id,
              payment_type = :payment_type, payment_amount = :payment_amount,
              payment_method = :payment_method, reference_no = :reference_no,
              payment_date_time = COALESCE(:payment_date_time, payment_date_time),
@@ -214,7 +226,8 @@ class PaymentsRepository {
     final transactionId = old['payment_transaction_id'];
     if (transactionId != null) {
       await connection.execute(
-        '''UPDATE payment_transactions SET receipt_number = :receipt_number,
+        '''
+UPDATE payment_transactions SET receipt_number = :receipt_number,
              payment_method = :payment_method, reference_no = :reference_no,
              payment_date_time = COALESCE(:payment_date_time, payment_date_time),
              notes = :notes,
@@ -224,7 +237,8 @@ class PaymentsRepository {
         {...data, 'transaction_id': transactionId},
       );
       await connection.execute(
-        '''UPDATE payments SET receipt_number = :receipt_number,
+        '''
+UPDATE payments SET receipt_number = :receipt_number,
              payment_method = :payment_method, reference_no = :reference_no,
              payment_date_time = COALESCE(:payment_date_time, payment_date_time),
              notes = :notes WHERE payment_transaction_id = :transaction_id''',
@@ -290,12 +304,14 @@ class PaymentsRepository {
     if (result.rows.isEmpty) return null;
     final data = DepositModel.fromRow(result.rows.first.assoc()).toJson();
     final deductions = await DatabaseConnection.pool.execute(
-      '''SELECT deduction_id, deposit_id, reason, amount, description, created_at
+      '''
+SELECT deduction_id, deposit_id, reason, amount, description, created_at
          FROM deposit_deductions WHERE deposit_id = :id ORDER BY deduction_id''',
       {'id': id},
     );
     final payments = await DatabaseConnection.pool.execute(
-      '''SELECT payment_id, payment_transaction_id, payment_type, payment_amount, payment_method,
+      '''
+SELECT payment_id, payment_transaction_id, payment_type, payment_amount, payment_method,
                 reference_no, payment_date_time, receipt_number, notes
          FROM payments WHERE deposit_id = :id ORDER BY payment_date_time, payment_id''',
       {'id': id},
@@ -314,7 +330,8 @@ class PaymentsRepository {
   Future<int> createDeposit(Map<String, Object?> data) async =>
       DatabaseConnection.pool.transactional((connection) async {
         final result = await connection.execute(
-          '''INSERT INTO deposits (rental_id, deposit_amount, status,
+          '''
+INSERT INTO deposits (rental_id, deposit_amount, status,
           checking_start_datetime, refund_due_datetime, description)
          VALUES (:rental_id, :deposit_amount, COALESCE(:status, 'pending'),
           :checking_start_datetime, :refund_due_datetime, :description)''',
@@ -330,7 +347,8 @@ class PaymentsRepository {
   ) async => DatabaseConnection.pool.transactional((connection) async {
     if (data['status'] != null) {
       final current = await connection.execute(
-        '''SELECT status, refund_due_datetime,
+        '''
+SELECT status, refund_due_datetime,
              refund_due_datetime <= CURRENT_TIMESTAMP AS is_refund_due
            FROM deposits
            WHERE deposit_id = :id FOR UPDATE''',
@@ -358,13 +376,15 @@ class PaymentsRepository {
     final amount = data['deposit_amount'];
     if (amount != null) {
       final result = await connection.execute(
-        '''SELECT deposit_amount, refunded_amount FROM deposits
+        '''
+SELECT deposit_amount, refunded_amount FROM deposits
            WHERE deposit_id = :id FOR UPDATE''',
         {'id': id},
       );
       if (result.rows.isNotEmpty) {
         final deductions = await connection.execute(
-          '''SELECT COALESCE(SUM(amount), 0) AS total,
+          '''
+SELECT COALESCE(SUM(amount), 0) AS total,
                (SELECT COALESCE(SUM(payment_amount), 0) FROM payments
                 WHERE deposit_id = :id AND payment_type = 'deposit') AS collected
              FROM deposit_deductions WHERE deposit_id = :id''',
@@ -392,7 +412,8 @@ class PaymentsRepository {
       }
     }
     await connection.execute(
-      '''UPDATE deposits SET rental_id = COALESCE(:rental_id, rental_id),
+      '''
+UPDATE deposits SET rental_id = COALESCE(:rental_id, rental_id),
           deposit_amount = COALESCE(:deposit_amount, deposit_amount),
           status = COALESCE(:status, status),
           checking_start_datetime = CASE
@@ -436,12 +457,14 @@ class PaymentsRepository {
     Map<String, Object?> data,
   ) async => DatabaseConnection.pool.transactional((connection) async {
     final depositResult = await connection.execute(
-      '''SELECT deposit_amount, refunded_amount, status FROM deposits
+      '''
+SELECT deposit_amount, refunded_amount, status FROM deposits
              WHERE deposit_id = :id FOR UPDATE''',
       {'id': depositId},
     );
-    if (depositResult.rows.isEmpty)
+    if (depositResult.rows.isEmpty) {
       throw const PaymentRuleException('Deposit not found.');
+    }
     final dep = depositResult.rows.first.assoc();
     if (dep['status'] != 'checking') {
       throw const PaymentRuleException(
@@ -461,7 +484,8 @@ class PaymentsRepository {
       );
     }
     final result = await connection.execute(
-      '''INSERT INTO deposit_deductions (deposit_id, reason, amount, description)
+      '''
+INSERT INTO deposit_deductions (deposit_id, reason, amount, description)
              VALUES (:deposit_id, :reason, :amount, :description)''',
       {...data, 'deposit_id': depositId},
     );
@@ -492,7 +516,8 @@ class PaymentsRepository {
     );
     if (current.rows.isEmpty) return false;
     final remaining = await connection.execute(
-      '''SELECT COALESCE(SUM(amount), 0) AS total FROM deposit_deductions
+      '''
+SELECT COALESCE(SUM(amount), 0) AS total FROM deposit_deductions
              WHERE deposit_id = :id AND deduction_id <> :deduction_id''',
       {'id': depositId, 'deduction_id': deductionId},
     );
@@ -528,7 +553,8 @@ class PaymentsRepository {
   Future<int> processDueDeposits() async =>
       DatabaseConnection.pool.transactional((connection) async {
         final dueDeposits = await connection.execute(
-          '''SELECT deposit_id, rental_id, refund_due_datetime FROM deposits
+          '''
+SELECT deposit_id, rental_id, refund_due_datetime FROM deposits
              WHERE status = 'checking'
                AND refund_due_datetime <= CURRENT_TIMESTAMP
              ORDER BY refund_due_datetime, deposit_id
@@ -539,14 +565,16 @@ class PaymentsRepository {
           final deposit = row.assoc();
           final depositId = deposit['deposit_id'];
           final update = await connection.execute(
-            '''UPDATE deposits SET status = 'eligible_to_refund'
+            '''
+UPDATE deposits SET status = 'eligible_to_refund'
                WHERE deposit_id = :deposit_id AND status = 'checking'
                  AND refund_due_datetime <= CURRENT_TIMESTAMP''',
             {'deposit_id': depositId},
           );
           if (update.affectedRows == BigInt.zero) continue;
           await connection.execute(
-            '''INSERT INTO reminders (rental_id, deposit_id, reminder_type,
+            '''
+INSERT INTO reminders (rental_id, deposit_id, reminder_type,
                  days_before, schedule_datetime, delivery_status, message)
                VALUES (:rental_id, :deposit_id, 'deposit_check', 0,
                  :schedule_datetime, 'pending', :message)''',
@@ -554,7 +582,7 @@ class PaymentsRepository {
               'rental_id': deposit['rental_id'],
               'deposit_id': depositId,
               'schedule_datetime': deposit['refund_due_datetime'],
-              'message': 'Deposit ${depositId} is eligible to refund.',
+              'message': 'Deposit $depositId is eligible to refund.',
             },
           );
           processed++;
@@ -566,13 +594,15 @@ class PaymentsRepository {
   Future<List<Map<String, Object?>>> reminders() async =>
       DatabaseConnection.pool.transactional((connection) async {
         await connection.execute(
-          '''UPDATE reminders SET delivery_status = 'sent',
+          '''
+UPDATE reminders SET delivery_status = 'sent',
                sent_at = COALESCE(sent_at, CURRENT_TIMESTAMP)
              WHERE reminder_type = 'deposit_check'
                AND delivery_status = 'pending' AND read_at IS NULL''',
         );
         final result = await connection.execute(
-          '''SELECT reminder_id, rental_id, deposit_id, reminder_type,
+          '''
+SELECT reminder_id, rental_id, deposit_id, reminder_type,
                schedule_datetime, delivery_status, message, sent_at,
                read_at, created_at
              FROM reminders WHERE reminder_type = 'deposit_check'
@@ -587,14 +617,16 @@ class PaymentsRepository {
   Future<bool> markReminderRead(int id) async =>
       DatabaseConnection.pool.transactional((connection) async {
         final reminder = await connection.execute(
-          '''SELECT reminder_id FROM reminders
+          '''
+SELECT reminder_id FROM reminders
              WHERE reminder_id = :id AND reminder_type = 'deposit_check'
              FOR UPDATE''',
           {'id': id},
         );
         if (reminder.rows.isEmpty) return false;
         await connection.execute(
-          '''UPDATE reminders SET read_at = COALESCE(read_at, CURRENT_TIMESTAMP)
+          '''
+UPDATE reminders SET read_at = COALESCE(read_at, CURRENT_TIMESTAMP)
              WHERE reminder_id = :id''',
           {'id': id},
         );
@@ -608,7 +640,8 @@ class PaymentsRepository {
   }) async {
     await _validatePayment(connection, data);
     final result = await connection.execute(
-      '''INSERT INTO payments (payment_transaction_id, invoice_id, deposit_id, payment_type, payment_amount,
+      '''
+INSERT INTO payments (payment_transaction_id, invoice_id, deposit_id, payment_type, payment_amount,
           payment_method, reference_no, payment_date_time, receipt_number, notes)
          VALUES (:payment_transaction_id, :invoice_id, :deposit_id, :payment_type, :payment_amount,
           :payment_method, :reference_no, COALESCE(:payment_date_time, CURRENT_TIMESTAMP),
@@ -632,8 +665,9 @@ class PaymentsRepository {
         'SELECT total_amount FROM invoices WHERE invoice_id = :id FOR UPDATE',
         {'id': invoiceId},
       );
-      if (invoice.rows.isEmpty)
+      if (invoice.rows.isEmpty) {
         throw const PaymentRuleException('Invoice not found.');
+      }
       final params = <String, Object?>{'id': invoiceId};
       if (exceptId != null) params['except_id'] = exceptId;
       final sum = await connection.execute(
@@ -658,8 +692,9 @@ class PaymentsRepository {
         'SELECT deposit_amount, status FROM deposits WHERE deposit_id = :id FOR UPDATE',
         {'id': depositId},
       );
-      if (deposit.rows.isEmpty)
+      if (deposit.rows.isEmpty) {
         throw const PaymentRuleException('Deposit not found.');
+      }
       final params = <String, Object?>{'id': depositId};
       if (exceptId != null) params['except_id'] = exceptId;
       final result = await connection.execute(
@@ -675,7 +710,8 @@ class PaymentsRepository {
       final refunded = _num(result.rows.first.assoc()['refunded']);
       if (type == 'refund') {
         final deductions = await connection.execute(
-          '''SELECT COALESCE(SUM(amount), 0) AS total
+          '''
+SELECT COALESCE(SUM(amount), 0) AS total
              FROM deposit_deductions WHERE deposit_id = :id''',
           {'id': depositId},
         );
@@ -730,7 +766,8 @@ class PaymentsRepository {
   ) async {
     if (id == null) return;
     await connection.execute(
-      '''UPDATE invoices i SET paid_amount = GREATEST(0, COALESCE((
+      '''
+UPDATE invoices i SET paid_amount = GREATEST(0, COALESCE((
            SELECT SUM(CASE WHEN p.payment_type = 'refund' THEN -p.payment_amount
                            ELSE p.payment_amount END)
            FROM payments p WHERE p.invoice_id = i.invoice_id), 0)),
@@ -752,7 +789,8 @@ class PaymentsRepository {
   ) async {
     if (rentalId == null) return;
     await connection.execute(
-      '''UPDATE invoices i JOIN rentals r ON r.rental_id = i.rental_id
+      '''
+UPDATE invoices i JOIN rentals r ON r.rental_id = i.rental_id
          LEFT JOIN deposits d ON d.rental_id = r.rental_id
          SET i.rental_total = r.rental_total,
              i.deposit_amount = COALESCE(d.deposit_amount, 0),
@@ -795,7 +833,8 @@ class PaymentsRepository {
   ) async {
     if (id == null) return;
     await connection.execute(
-      '''UPDATE deposits d SET refunded_amount = COALESCE((SELECT SUM(p.payment_amount)
+      '''
+UPDATE deposits d SET refunded_amount = COALESCE((SELECT SUM(p.payment_amount)
            FROM payments p WHERE p.deposit_id = d.deposit_id AND p.payment_type = 'refund'), 0),
          status = CASE
            WHEN COALESCE((SELECT SUM(p.payment_amount) FROM payments p
@@ -825,7 +864,8 @@ class PaymentsRepository {
   }
 
   static const _invoiceQuery =
-      '''SELECT i.invoice_id, i.rental_id, i.invoice_no,
+      '''
+SELECT i.invoice_id, i.rental_id, i.invoice_no,
       i.rental_total, i.deposit_amount, i.total_amount, i.paid_amount,
       GREATEST(0, i.total_amount - i.paid_amount) AS balance_amount,
       i.payment_status, i.issue_date, i.created_at, i.updated_at,
@@ -836,7 +876,8 @@ class PaymentsRepository {
     JOIN vehicles v ON v.vehicle_id = r.vehicle_id''';
 
   static const _depositQuery =
-      '''SELECT d.deposit_id, d.rental_id, d.deposit_amount,
+      '''
+SELECT d.deposit_id, d.rental_id, d.deposit_amount,
       d.checking_start_datetime, d.refund_due_datetime, d.status, d.is_deducted,
       d.refunded_amount, d.description, d.created_at, d.updated_at,
       r.start_datetime, r.end_datetime, c.customer_id, c.full_name AS customer_name,

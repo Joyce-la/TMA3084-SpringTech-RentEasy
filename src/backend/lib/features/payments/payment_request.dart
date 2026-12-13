@@ -22,14 +22,16 @@ class PaymentRequest {
         method is! String ||
         !paymentMethods.contains(method) ||
         amount == null ||
-        amount <= 0)
+        amount <= 0) {
       return null;
+    }
 
     final invoiceId = _optionalId(json['invoice_id']);
     final depositId = _optionalId(json['deposit_id']);
     if (invoiceId == _invalid || depositId == _invalid) return null;
-    if (type == 'rental' && (invoiceId == null || depositId != null))
+    if (type == 'rental' && (invoiceId == null || depositId != null)) {
       return null;
+    }
     if (type == 'deposit' && depositId == null) return null;
     if (type == 'refund' && invoiceId == null && depositId == null) {
       return null;
@@ -43,8 +45,9 @@ class PaymentRequest {
         notes == _invalid ||
         date == _invalid ||
         receipt == null ||
-        receipt.length > 50)
+        receipt.length > 50) {
       return null;
+    }
 
     return PaymentRequest._({
       'invoice_id': invoiceId,
@@ -119,8 +122,9 @@ class PaymentTransactionRequest {
         total == null ||
         total <= 0 ||
         rawAllocations is! List ||
-        rawAllocations.isEmpty)
+        rawAllocations.isEmpty) {
       return null;
+    }
 
     final allocations = <Map<String, Object?>>[];
     var sum = 0.0;
@@ -135,8 +139,9 @@ class PaymentTransactionRequest {
           amount == null ||
           amount <= 0 ||
           invoiceId == _invalid ||
-          depositId == _invalid)
+          depositId == _invalid) {
         return null;
+      }
       if ((type == 'rental' && (invoiceId == null || depositId != null)) ||
           (type == 'deposit' && depositId == null) ||
           (type == 'refund' && invoiceId == null && depositId == null)) {
@@ -190,8 +195,9 @@ class InvoiceRequest {
         (update && rentalId == null && number == null) ||
         json.containsKey('rental_total') ||
         json.containsKey('deposit_amount') ||
-        json.containsKey('total_amount'))
+        json.containsKey('total_amount')) {
       return null;
+    }
 
     final values = <String, Object?>{
       'rental_id': rentalId,
@@ -275,8 +281,9 @@ class DeductionRequest {
         amount <= 0 ||
         amount > 99999999.99 ||
         (amount * 100 - (amount * 100).round()).abs() > 0.000001 ||
-        (description != null && description is! String))
+        (description != null && description is! String)) {
       return null;
+    }
     return DeductionRequest({
       'reason': reason.trim(),
       'amount': amount.toDouble(),
