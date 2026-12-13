@@ -863,8 +863,7 @@ UPDATE deposits d SET refunded_amount = COALESCE((SELECT SUM(p.payment_amount)
     );
   }
 
-  static const _invoiceQuery =
-      '''
+  static const _invoiceQuery = '''
 SELECT i.invoice_id, i.rental_id, i.invoice_no,
       i.rental_total, i.deposit_amount, i.total_amount, i.paid_amount,
       GREATEST(0, i.total_amount - i.paid_amount) AS balance_amount,
@@ -875,8 +874,7 @@ SELECT i.invoice_id, i.rental_id, i.invoice_no,
     JOIN customers c ON c.customer_id = r.customer_id
     JOIN vehicles v ON v.vehicle_id = r.vehicle_id''';
 
-  static const _depositQuery =
-      '''
+  static const _depositQuery = '''
 SELECT d.deposit_id, d.rental_id, d.deposit_amount,
       d.checking_start_datetime, d.refund_due_datetime, d.status, d.is_deducted,
       d.refunded_amount, d.description, d.created_at, d.updated_at,
