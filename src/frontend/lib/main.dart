@@ -7,7 +7,7 @@ import 'package:src/screens/rental/rentals_screen.dart';
 import 'package:src/screens/payments/deposit_screen.dart';
 import 'package:src/screens/payments/invoice_screen.dart';
 import 'package:src/screens/auth/login_screen.dart';
-import 'package:src/screens/reports/reports_screen.dart';
+import 'package:src/screens/reports/reports_module_screen.dart';
 
 import 'package:src/providers/assistant_provider.dart';
 import 'package:src/providers/fleet_provider.dart';
@@ -15,8 +15,10 @@ import 'package:src/providers/rental_provider.dart';
 import 'package:src/providers/deposit_provider.dart';
 import 'package:src/providers/invoice_provider.dart';
 import 'package:src/providers/maintenance_provider.dart';
+import 'package:src/providers/report_provider.dart';
 import 'package:src/services/api_client.dart';
 import 'package:src/services/fleet_api_client.dart';
+import 'package:src/services/maintenance_api_client.dart';
 import 'package:src/services/payments_api.dart';
 import 'package:src/theme/rent_easy_theme.dart';
 
@@ -75,7 +77,20 @@ class RentEasyApp extends StatelessWidget {
             loadFromApi: usePaymentsApi,
           ),
         ),
-        ChangeNotifierProvider(create: (_) => MaintenanceProvider()),
+        ChangeNotifierProvider(
+          create: (context) => MaintenanceProvider(
+            apiClient: useFleetApi ? MaintenanceApiClient() : null,
+            fleetProvider: useFleetApi ? context.read<FleetProvider>() : null,
+            loadFromApi: useFleetApi,
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => ReportProvider(
+            fleetProvider: context.read<FleetProvider>(),
+            invoiceProvider: context.read<InvoiceProvider>(),
+            maintenanceProvider: context.read<MaintenanceProvider>(),
+          ),
+        ),
       ],
       child: MaterialApp(
         title: 'RentEasy',
@@ -169,7 +184,7 @@ class _BottomNavState extends State<BottomNav> {
     }
 
     if (_selectedIndex == 4) {
-      return const ReportsScreen();
+      return const ReportsModuleScreen();
     }
 
     const message = 'The Rentals screen is coming soon.';

@@ -184,16 +184,29 @@ class FleetApiClient {
   }
 
   MaintenanceData _maintenanceFromJson(Map<String, dynamic> json) {
-    final serviceDate = _parseDate(json['service_date']);
+    // Maintenance records use start_date/completed_date. Accept the former
+    // service_date field too so older API responses remain readable.
+    final serviceDate = _parseDate(json['start_date'] ?? json['service_date']);
+    final completionDate = _parseDate(json['completed_date']);
+    final endDate = _parseDate(json['end_date']);
     final cost = json['cost'];
     return MaintenanceData(
       serviceType: json['service_type']?.toString() ?? '',
       startDate: serviceDate == null ? '-' : _displayDate(serviceDate),
-      endDate: null,
+      endDate: completionDate == null
+          ? endDate == null
+                ? null
+                : _displayDate(endDate)
+          : _displayDate(completionDate),
       cost: cost is num ? cost.toDouble() : double.tryParse('$cost') ?? 0,
       description: json['description']?.toString() ?? '',
       workshop: json['workshop_name']?.toString() ?? 'Workshop not specified',
-      status: MaintenanceStatus.unknown,
+      status: switch (json['service_status']?.toString()) {
+        'done' => MaintenanceStatus.completed,
+        'in_progress' => MaintenanceStatus.inProgress,
+        'scheduled' || 'overdue' => MaintenanceStatus.scheduled,
+        _ => MaintenanceStatus.unknown,
+      },
     );
   }
 
