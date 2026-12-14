@@ -1,17 +1,55 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/deposit.dart';
 import '../mock_data/deposits.dart';
+import '../services/api_client.dart';
+import '../services/payments_api.dart';
 
 class DepositProvider extends ChangeNotifier {
-  DepositProvider({List<DepositData>? initialDeposits})
-    : _deposits = List<DepositData>.from(initialDeposits ?? mockDeposits);
+  DepositProvider({
+    List<DepositData>? initialDeposits,
+    PaymentsApi? api,
+    bool loadFromApi = false,
+  }) : _api = api,
+       _deposits = List<DepositData>.from(
+         initialDeposits ?? (api == null ? mockDeposits : const []),
+       ),
+       _isLoading = loadFromApi && api != null {
+    if (_isLoading) unawaited(refresh());
+  }
 
+  final PaymentsApi? _api;
   final List<DepositData> _deposits;
   DepositStatus? _selectedStatus;
+  bool _isLoading;
+  String? _errorMessage;
 
   List<DepositData> get deposits => List.unmodifiable(_deposits);
   DepositStatus? get selectedStatus => _selectedStatus;
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+
+  Future<void> refresh() async {
+    final api = _api;
+    if (api == null) return;
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final deposits = await api.getDeposits();
+      _deposits
+        ..clear()
+        ..addAll(deposits);
+    } catch (error) {
+      _errorMessage = error.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
 
   List<DepositData> get visibleDeposits {
     if (_selectedStatus == null) return deposits;
@@ -98,5 +136,53 @@ class DepositProvider extends ChangeNotifier {
       refundedAmount: refundAmount,
     );
     notifyListeners();
+  }
+
+  Future<void> submitRefund({
+    required DepositData deposit,
+    required double refundAmount,
+    required String description,
+    required String method,
+    required String reference,
+    int? invoiceId,
+  }) async {
+    final api = _api;
+    if (api == null) {
+      recordRefund(
+        invoiceNumber: deposit.invoiceNumber,
+        refundAmount: refundAmount,
+        description: description,
+      );
+      return;
+    }
+
+    final depositId = deposit.depositId;
+    if (depositId == null) {
+      throw const ApiException(
+        'This deposit has no database ID and cannot be refunded.',
+      );
+    }
+    final remainingDeduction =
+        (deposit.totalDepositAmount -
+                refundAmount -
+                (deposit.refundedAmount ?? 0) -
+                deposit.deductedAmount)
+            .clamp(0.0, deposit.totalDepositAmount)
+            .toDouble();
+    try {
+      await api.recordDepositRefund(
+        depositId: depositId,
+        invoiceId: invoiceId,
+        refundAmount: refundAmount,
+        deductionAmount: remainingDeduction,
+        method: method,
+        reference: reference,
+        description: description,
+      );
+    } catch (_) {
+      await refresh();
+      rethrow;
+    }
+    await refresh();
   }
 }

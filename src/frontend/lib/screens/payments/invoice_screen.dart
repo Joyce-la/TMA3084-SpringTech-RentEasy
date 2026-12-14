@@ -139,8 +139,30 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               ),
             ),
             const SizedBox(height: 12),
+            if (invoiceProvider.errorMessage != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Unable to load invoices: ${invoiceProvider.errorMessage}',
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: RentEasyTheme.error),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: invoiceProvider.refresh,
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
             Expanded(
-              child: visibleInvoices.isEmpty
+              child:
+                  invoiceProvider.isLoading && invoiceProvider.invoices.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : visibleInvoices.isEmpty
                   ? Center(
                       child: Padding(
                         padding: EdgeInsets.all(24),
