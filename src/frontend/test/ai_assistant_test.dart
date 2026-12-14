@@ -1,10 +1,9 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:material_ui/material_ui.dart' as app_ui;
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:src/main.dart';
 import 'package:src/mock_data/deposits.dart';
@@ -257,7 +256,7 @@ Future<void> _pumpAssistantWithCard(
           ),
         ),
       ],
-      child: app_ui.MaterialApp(
+      child: MaterialApp(
         theme: RentEasyTheme.light,
         home: const AiAssistantScreen(),
       ),
