@@ -7,6 +7,8 @@ class AssistantReplyCard {
     this.detail,
     this.trailing,
     this.trailingColor,
+    this.entityType = 'none',
+    this.entityKey = '',
   });
 
   final String title;
@@ -14,6 +16,8 @@ class AssistantReplyCard {
   final String? detail;
   final String? trailing;
   final Color? trailingColor;
+  final String entityType;
+  final String entityKey;
 }
 
 class AssistantReplyLayout {

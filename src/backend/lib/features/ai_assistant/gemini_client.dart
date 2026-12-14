@@ -94,6 +94,11 @@ class GeminiClient {
                 },
                 'is_money': {'type': 'boolean'},
                 'money_amount': {'type': 'number'},
+                'entity_type': {
+                  'type': 'string',
+                  'enum': ['none', 'vehicle', 'invoice', 'payment', 'deposit'],
+                },
+                'entity_key': {'type': 'string'},
               },
               'required': [
                 'title',
@@ -103,6 +108,8 @@ class GeminiClient {
                 'tone',
                 'is_money',
                 'money_amount',
+                'entity_type',
+                'entity_key',
               ],
             },
           },

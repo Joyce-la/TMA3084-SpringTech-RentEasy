@@ -13,9 +13,10 @@ import 'package:src/providers/maintenance_provider.dart';
 import 'package:src/providers/report_provider.dart';
 
 import '../../models/chat_message.dart';
-import '../../models/vehicle.dart';
 import '../../theme/rent_easy_theme.dart';
 import '../fleet/vehicle_details_screen.dart';
+import '../payments/deposit_screen.dart';
+import '../payments/invoice_detail_screen.dart';
 
 class AiAssistantScreen extends StatefulWidget {
   const AiAssistantScreen({super.key});
@@ -490,7 +491,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
 
   Widget _buildReplyCard(AssistantReplyCard card) {
     final textTheme = Theme.of(context).textTheme;
-    final vehicle = _vehicleForCard(card);
+    final onTap = _replyCardAction(card);
     final detail = card.detail?.trim();
     final trailingValue = card.trailing?.trim();
     final statusDetail = detail?.replaceFirst(
@@ -513,13 +514,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: vehicle == null
-              ? null
-              : () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => VehicleDetailsScreen(vehicle: vehicle),
-                  ),
-                ),
+          onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
             child: Row(
@@ -557,7 +552,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                     ],
                   ),
                 ),
-                if (trailingValue != null || vehicle != null) ...[
+                if (trailingValue != null || onTap != null) ...[
                   const SizedBox(width: 8),
                   if (trailingValue != null)
                     Text(
@@ -568,7 +563,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                  if (vehicle != null)
+                  if (onTap != null)
                     const Icon(
                       Icons.chevron_right,
                       size: 18,
@@ -583,19 +578,49 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     );
   }
 
-  VehicleData? _vehicleForCard(AssistantReplyCard card) {
-    final cardText = '${card.title} ${card.subtitle ?? ''}'
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]'), '');
-    for (final vehicle in context.read<FleetProvider>().vehicles) {
-      final plate = vehicle.plateNumber.toLowerCase().replaceAll(
-        RegExp(r'[^a-z0-9]'),
-        '',
-      );
-      if (plate.isNotEmpty && cardText.contains(plate)) return vehicle;
+  VoidCallback? _replyCardAction(AssistantReplyCard card) {
+    final key = _normalizedEntityKey(card.entityKey);
+    if (key.isEmpty) return null;
+
+    switch (card.entityType) {
+      case 'vehicle':
+        for (final vehicle in context.read<FleetProvider>().vehicles) {
+          if (_normalizedEntityKey(vehicle.plateNumber) != key) continue;
+          return () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => VehicleDetailsScreen(vehicle: vehicle),
+            ),
+          );
+        }
+        break;
+      case 'invoice':
+      case 'payment':
+        for (final invoice in context.read<InvoiceProvider>().invoices) {
+          if (_normalizedEntityKey(invoice.invoiceNumber) != key) continue;
+          return () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => InvoiceDetailScreen(invoice: invoice),
+            ),
+          );
+        }
+        break;
+      case 'deposit':
+        for (final deposit in context.read<DepositProvider>().deposits) {
+          if (_normalizedEntityKey(deposit.invoiceNumber) != key) continue;
+          return () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  DepositScreen(initialInvoiceNumber: deposit.invoiceNumber),
+            ),
+          );
+        }
+        break;
     }
     return null;
   }
+
+  String _normalizedEntityKey(String value) =>
+      value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
   Widget _buildInputBar(AssistantProvider assistant) {
     return Padding(

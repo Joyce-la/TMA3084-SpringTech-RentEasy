@@ -87,6 +87,8 @@ AssistantReplyLayout? buildAssistantReplyLayout(
             detail: record.description.isEmpty ? null : record.description,
             trailing: 'RM ${record.cost.toStringAsFixed(2)}',
             trailingColor: const Color(0xFFB54708),
+            entityType: 'vehicle',
+            entityKey: mentioned.plateNumber,
           ),
       ],
     );
@@ -117,6 +119,8 @@ AssistantReplyLayout? buildAssistantReplyLayout(
             detail:
                 'Expires ${_formatDate(_dateOnly(vehicle.insuranceExpiry!))}',
             trailingColor: const Color(0xFFB42318),
+            entityType: 'vehicle',
+            entityKey: vehicle.plateNumber,
           ),
       ],
     );
@@ -174,6 +178,8 @@ AssistantReplyLayout? buildAssistantReplyLayout(
             subtitle: '${vehicle.name} · ${vehicle.type}',
             trailing: 'Available',
             trailingColor: const Color(0xFF008A62),
+            entityType: 'vehicle',
+            entityKey: vehicle.plateNumber,
           ),
       ],
     );

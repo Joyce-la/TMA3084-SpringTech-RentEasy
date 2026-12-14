@@ -104,6 +104,8 @@ class AssistantReplyCard {
     required this.tone,
     required this.isMoney,
     required this.moneyAmount,
+    this.entityType = 'none',
+    this.entityKey = '',
   });
 
   final String title;
@@ -113,6 +115,8 @@ class AssistantReplyCard {
   final String tone;
   final bool isMoney;
   final double? moneyAmount;
+  final String entityType;
+  final String entityKey;
 
   /// Builds a card from untrusted model output, or returns null.
   static AssistantReplyCard? tryParse(Map<Object?, Object?> value) {
@@ -120,7 +124,15 @@ class AssistantReplyCard {
     if (title.isEmpty) return null;
 
     const allowedTones = {'neutral', 'info', 'success', 'warning', 'error'};
+    const allowedEntityTypes = {
+      'none',
+      'vehicle',
+      'invoice',
+      'payment',
+      'deposit',
+    };
     final toneValue = _safeText(value['tone'], maxLength: 20);
+    final entityTypeValue = _safeText(value['entity_type'], maxLength: 20);
     final amountValue = value['money_amount'];
     final amount = amountValue is num && amountValue.isFinite
         ? amountValue.toDouble()
@@ -134,6 +146,10 @@ class AssistantReplyCard {
       tone: allowedTones.contains(toneValue) ? toneValue : 'neutral',
       isMoney: isMoney,
       moneyAmount: isMoney ? amount : null,
+      entityType: allowedEntityTypes.contains(entityTypeValue)
+          ? entityTypeValue
+          : 'none',
+      entityKey: _safeText(value['entity_key'], maxLength: 40),
     );
   }
 
@@ -146,6 +162,8 @@ class AssistantReplyCard {
     'tone': tone,
     'is_money': isMoney,
     'money_amount': moneyAmount ?? 0,
+    'entity_type': entityType,
+    'entity_key': entityKey,
   };
 }
 

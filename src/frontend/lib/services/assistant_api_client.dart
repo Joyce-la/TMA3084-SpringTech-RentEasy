@@ -270,6 +270,8 @@ class AssistantApiClient {
               ? formattedAmount
               : _optionalString(item['trailing']),
           trailingColor: _toneColor(_string(item['tone'])),
+          entityType: _entityType(_string(item['entity_type'])),
+          entityKey: _optionalString(item['entity_key']) ?? '',
         ),
       );
     }
@@ -287,6 +289,11 @@ class AssistantApiClient {
     final text = _string(value);
     return text.isEmpty ? null : text;
   }
+
+  String _entityType(String value) =>
+      const {'vehicle', 'invoice', 'payment', 'deposit'}.contains(value)
+      ? value
+      : 'none';
 
   Color _toneColor(String tone) => switch (tone) {
     'success' => RentEasyTheme.onSuccessContainer,

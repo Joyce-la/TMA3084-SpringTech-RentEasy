@@ -88,6 +88,8 @@ void main() {
                       'tone': 'warning',
                       'is_money': false,
                       'money_amount': 0,
+                      'entity_type': 'invoice',
+                      'entity_key': 'INV-100',
                     },
                   ],
                 },
@@ -106,6 +108,8 @@ void main() {
       expect(reply.reply, 'There is one unpaid invoice.');
       expect(reply.layout?.title, 'Unpaid invoices');
       expect(reply.layout?.cards, hasLength(1));
+      expect(reply.layout?.cards.single.entityType, 'invoice');
+      expect(reply.layout?.cards.single.entityKey, 'INV-100');
       final generationConfig =
           sent!['generationConfig'] as Map<String, dynamic>;
       expect(generationConfig['responseMimeType'], 'application/json');
