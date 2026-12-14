@@ -181,29 +181,17 @@ class InvoiceRequest {
   static InvoiceRequest? tryParse(Object? json, {bool update = false}) {
     if (json is! Map) return null;
     final rentalId = json['rental_id'];
-    final number = json['invoice_no'];
     if ((!update && (rentalId is! int || rentalId <= 0)) ||
         (rentalId != null && (rentalId is! int || rentalId <= 0)) ||
-        (!update &&
-            (number is! String ||
-                number.trim().isEmpty ||
-                number.length > 50)) ||
-        (number != null &&
-            (number is! String ||
-                number.trim().isEmpty ||
-                number.length > 50)) ||
-        (update && rentalId == null && number == null) ||
+        (update && rentalId == null) ||
+        json.containsKey('invoice_no') ||
         json.containsKey('rental_total') ||
         json.containsKey('deposit_amount') ||
         json.containsKey('total_amount')) {
       return null;
     }
 
-    final values = <String, Object?>{
-      'rental_id': rentalId,
-      'invoice_no': number is String ? number.trim() : null,
-    };
-    return InvoiceRequest._(values);
+    return InvoiceRequest._({'rental_id': rentalId});
   }
 }
 

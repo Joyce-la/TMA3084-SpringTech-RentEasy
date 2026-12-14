@@ -3,6 +3,7 @@ import 'package:backend/features/payments/database_row.dart';
 import 'package:backend/features/payments/deposit_deduction_model.dart';
 import 'package:backend/features/payments/deposit_model.dart';
 import 'package:backend/features/payments/invoice_model.dart';
+import 'package:backend/features/payments/invoice_number.dart';
 import 'package:backend/features/payments/payment_model.dart';
 import 'package:mysql_dart/mysql_dart.dart';
 
@@ -49,8 +50,59 @@ SELECT payment_id, payment_transaction_id, invoice_id, deposit_id, payment_type,
     };
   }
 
-  Future<int> createInvoice(Map<String, Object?> data) async {
-    final result = await DatabaseConnection.pool.execute(
+  Future<int> createInvoice(
+    Map<String, Object?> data,
+  ) async => DatabaseConnection.pool.transactional((connection) async {
+    final dateResult = await connection.execute(
+      '''
+SELECT DATE_FORMAT(
+         CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '+08:00'), '%Y'
+       ) AS invoice_year''',
+    );
+    if (dateResult.rows.isEmpty) {
+      throw StateError('Unable to determine the invoice date.');
+    }
+    final yearValue = dateResult.rows.first.assoc()['invoice_year'];
+    final invoiceYear = int.tryParse(yearValue?.toString() ?? '');
+    if (invoiceYear == null || invoiceYear < 1000 || invoiceYear > 9999) {
+      throw StateError('The database returned an invalid invoice year.');
+    }
+
+    await connection.execute(
+      '''
+INSERT INTO invoice_number_sequences (invoice_year, last_number)
+         VALUES (:invoice_year, 0)
+         ON DUPLICATE KEY UPDATE invoice_year = :invoice_year''',
+      {'invoice_year': invoiceYear},
+    );
+    final sequenceResult = await connection.execute(
+      '''
+SELECT last_number FROM invoice_number_sequences
+         WHERE invoice_year = :invoice_year FOR UPDATE''',
+      {'invoice_year': invoiceYear},
+    );
+    if (sequenceResult.rows.isEmpty) {
+      throw StateError('Unable to lock the invoice number sequence.');
+    }
+    final lastNumberValue = sequenceResult.rows.first.assoc()['last_number'];
+    final lastNumber = switch (lastNumberValue) {
+      int number => number,
+      BigInt number => number.toInt(),
+      _ => int.tryParse(lastNumberValue?.toString() ?? ''),
+    };
+    if (lastNumber == null || lastNumber < 0) {
+      throw StateError('The database returned an invalid invoice sequence.');
+    }
+    final nextNumber = lastNumber + 1;
+    await connection.execute(
+      '''
+UPDATE invoice_number_sequences SET last_number = :last_number
+         WHERE invoice_year = :invoice_year''',
+      {'last_number': nextNumber, 'invoice_year': invoiceYear},
+    );
+
+    final invoiceNumber = formatInvoiceNumber(invoiceYear, nextNumber);
+    final result = await connection.execute(
       '''
 INSERT INTO invoices (rental_id, invoice_no, rental_total,
            deposit_amount, total_amount)
@@ -59,20 +111,19 @@ INSERT INTO invoices (rental_id, invoice_no, rental_total,
            r.rental_total + COALESCE(d.deposit_amount, 0)
          FROM rentals r LEFT JOIN deposits d ON d.rental_id = r.rental_id
          WHERE r.rental_id = :rental_id''',
-      data,
+      {'invoice_no': invoiceNumber, 'rental_id': data['rental_id']},
     );
     if (result.affectedRows == BigInt.zero) {
       throw const PaymentRuleException('Rental not found.');
     }
     return result.lastInsertID.toInt();
-  }
+  });
 
   Future<void> updateInvoice(int id, Map<String, Object?> data) async =>
       DatabaseConnection.pool.transactional((connection) async {
         await connection.execute(
           '''
-UPDATE invoices SET rental_id = COALESCE(:rental_id, rental_id),
-           invoice_no = COALESCE(:invoice_no, invoice_no)
+UPDATE invoices SET rental_id = COALESCE(:rental_id, rental_id)
          WHERE invoice_id = :id''',
           {...data, 'id': id},
         );

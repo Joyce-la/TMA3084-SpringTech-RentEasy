@@ -7,6 +7,14 @@ class PaymentsApi {
 
   final ApiClient apiClient;
 
+  Future<Map<String, dynamic>> createInvoice({required int rentalId}) async {
+    final data = await apiClient.post(
+      '/payments/invoices',
+      body: {'rental_id': rentalId},
+    );
+    return _asMap(data, 'Created invoice');
+  }
+
   Future<List<InvoiceData>> getInvoices() async {
     final results = await Future.wait([
       apiClient.get('/payments/invoices'),
