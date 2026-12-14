@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/deposit.dart';
 import '../../providers/deposit_provider.dart';
+import '../../providers/invoice_provider.dart';
 import '../../theme/rent_easy_theme.dart';
 import '../../theme/rent_easy_typography.dart';
 import '../../widgets/action_button_bar.dart';
@@ -26,15 +27,17 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
   final _descriptionController = TextEditingController();
   bool _partial = false;
   String _method = 'Cash';
+  bool _isSubmitting = false;
 
-  bool get _isChecking => widget.deposit.status == DepositStatus.checking;
+  bool _isChecking(DepositData deposit) =>
+      deposit.status == DepositStatus.checking;
 
   @override
   void initState() {
     super.initState();
-    _partial = _isChecking;
+    _partial = _isChecking(widget.deposit);
     _amountController = TextEditingController(
-      text: _isChecking
+      text: _isChecking(widget.deposit)
           ? ''
           : widget.deposit.collectedAmount.toStringAsFixed(2),
     );
@@ -50,16 +53,28 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
 
   double get _amount => double.tryParse(_amountController.text.trim()) ?? 0.0;
 
-  double get _deduction => (widget.deposit.collectedAmount - _amount)
-      .clamp(0.0, widget.deposit.collectedAmount)
-      .toDouble();
+  double _refundAvailable(DepositData deposit) =>
+      (deposit.collectedAmount <
+              deposit.totalDepositAmount - deposit.deductedAmount
+          ? deposit.collectedAmount
+          : deposit.totalDepositAmount - deposit.deductedAmount) -
+      (deposit.refundedAmount ?? 0);
 
-  bool get _canConfirm {
-    final validAmount =
-        _amount > 0 && _amount <= widget.deposit.collectedAmount;
-    if (_isChecking) {
+  double _deduction(DepositData deposit) =>
+      (deposit.totalDepositAmount -
+              _amount -
+              (deposit.refundedAmount ?? 0) -
+              deposit.deductedAmount)
+          .clamp(0.0, deposit.totalDepositAmount)
+          .toDouble();
+
+  bool _canConfirm(DepositData deposit) {
+    if (_isSubmitting) return false;
+    final validAmount = _amount > 0 && _amount <= _refundAvailable(deposit);
+    if (_isChecking(deposit)) {
       return _partial &&
           validAmount &&
+          _deduction(deposit) + deposit.deductedAmount > 0 &&
           _descriptionController.text.trim().isNotEmpty;
     }
     return validAmount;
@@ -143,7 +158,7 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
                                       key: const Key('refund-all'),
                                       label: 'Refund all',
                                       selected: !_partial,
-                                      enabled: !_isChecking,
+                                      enabled: !_isChecking(deposit),
                                       onTap: () {
                                         setState(() {
                                           _partial = false;
@@ -160,7 +175,7 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
                                       key: const Key('refund-partial'),
                                       label: 'Partial refund',
                                       selected: _partial,
-                                      enabled: true,
+                                      enabled: _isChecking(deposit),
                                       onTap: () {
                                         if (_partial) return;
                                         setState(() {
@@ -173,7 +188,7 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
                                 ],
                               ),
                             ),
-                            if (_isChecking) ...[
+                            if (_isChecking(deposit)) ...[
                               const SizedBox(height: 8),
                               Text(
                                 'Refund all options after the 3-day check (15 Nov).',
@@ -202,20 +217,20 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
                               onChanged: (_) => setState(() {}),
                               errorText: _amount <= 0
                                   ? 'Required'
-                                  : (_amount > deposit.collectedAmount
+                                  : (_amount > _refundAvailable(deposit)
                                         ? 'Amount exceeds deposit'
                                         : null),
                               fillColor: _partial
                                   ? RentEasyTheme.surface
                                   : RentEasyTheme.fieldFill,
                               helperText:
-                                  'More than 0 and less than or equal to ${_money(deposit.collectedAmount)}',
+                                  'More than 0 and less than or equal to ${_money(_refundAvailable(deposit))}',
                               helperStyle: RentEasyTypography.tabularNumbers,
                             ),
                             const SizedBox(height: 12),
                             _labelValue(
                               'Deduction (auto)',
-                              _money(_deduction),
+                              _money(_deduction(deposit)),
                               valueStyle: RentEasyTypography.tabularNumbers,
                             ),
                             const SizedBox(height: 12),
@@ -246,14 +261,14 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
                             LabeledTextField(
                               inputKey: const Key('refund-description'),
                               controller: _descriptionController,
-                              label: _isChecking
+                              label: _isChecking(deposit)
                                   ? 'Description *'
                                   : 'Description',
                               hintText: 'Description',
                               maxLines: 3,
                               onChanged: (_) => setState(() {}),
                               errorText:
-                                  _isChecking &&
+                                  _isChecking(deposit) &&
                                       _descriptionController.text.trim().isEmpty
                                   ? 'Required'
                                   : null,
@@ -266,20 +281,45 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
                 ),
               ),
             ),
-            _buildBottomButtons(),
+            _buildBottomButtons(deposit),
           ],
         ),
       ),
     );
   }
 
-  void _confirm() {
-    context.read<DepositProvider>().recordRefund(
-      invoiceNumber: widget.deposit.invoiceNumber,
-      refundAmount: _amount,
-      description: _descriptionController.text,
-    );
-    Navigator.of(context).pop();
+  Future<void> _confirm() async {
+    final deposit =
+        context
+            .read<DepositProvider>()
+            .deposits
+            .where((item) => item.invoiceNumber == widget.deposit.invoiceNumber)
+            .firstOrNull ??
+        widget.deposit;
+    if (!_canConfirm(deposit)) return;
+    setState(() => _isSubmitting = true);
+    final invoiceId = context
+        .read<InvoiceProvider>()
+        .invoices
+        .where((item) => item.invoiceNumber == widget.deposit.invoiceNumber)
+        .firstOrNull
+        ?.invoiceId;
+    try {
+      await context.read<DepositProvider>().submitRefund(
+        deposit: deposit,
+        refundAmount: _amount,
+        description: _descriptionController.text,
+        method: _method,
+        reference: _referenceController.text,
+        invoiceId: invoiceId,
+      );
+      if (mounted) Navigator.of(context).pop();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString())));
+    }
   }
 
   Widget _choiceButton({
@@ -325,11 +365,11 @@ class _RefundDepositScreenState extends State<RefundDepositScreen> {
     ),
   );
 
-  Widget _buildBottomButtons() => ActionButtonBar(
+  Widget _buildBottomButtons(DepositData deposit) => ActionButtonBar(
     secondaryLabel: 'Cancel',
     primaryLabel: 'Confirm refund',
     onSecondaryPressed: () => Navigator.of(context).pop(),
-    onPrimaryPressed: _canConfirm ? _confirm : null,
+    onPrimaryPressed: _canConfirm(deposit) ? _confirm : null,
     primaryKey: const Key('confirm-refund'),
   );
 

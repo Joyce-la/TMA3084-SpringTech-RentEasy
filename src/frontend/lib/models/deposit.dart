@@ -20,6 +20,7 @@ extension DepositStatusLabel on DepositStatus {
 
 class DepositData {
   const DepositData({
+    this.depositId,
     required this.invoiceNumber,
     required this.customerName,
     required this.plateNumber,
@@ -29,8 +30,11 @@ class DepositData {
     this.carType = '',
     this.returnedDate,
     this.refundedAmount,
+    this.depositAmount,
+    this.deductedAmount = 0,
   });
 
+  final int? depositId;
   final String invoiceNumber;
   final String customerName;
   final String plateNumber;
@@ -40,6 +44,10 @@ class DepositData {
   final String carType;
   final String? returnedDate;
   final double? refundedAmount;
+  final double? depositAmount;
+  final double deductedAmount;
+
+  double get totalDepositAmount => depositAmount ?? collectedAmount;
 
   DepositData copyWith({
     DepositStatus? status,
@@ -48,8 +56,11 @@ class DepositData {
     String? carType,
     String? returnedDate,
     double? refundedAmount,
+    double? depositAmount,
+    double? deductedAmount,
   }) {
     return DepositData(
+      depositId: depositId,
       invoiceNumber: invoiceNumber,
       customerName: customerName,
       plateNumber: plateNumber,
@@ -59,6 +70,8 @@ class DepositData {
       carType: carType ?? this.carType,
       returnedDate: returnedDate ?? this.returnedDate,
       refundedAmount: refundedAmount ?? this.refundedAmount,
+      depositAmount: depositAmount ?? this.depositAmount,
+      deductedAmount: deductedAmount ?? this.deductedAmount,
     );
   }
 }

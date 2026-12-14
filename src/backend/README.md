@@ -177,7 +177,50 @@ Authorization: Bearer YOUR_FIREBASE_ID_TOKEN
 
 A valid Firebase ID token is required to access the AI Assistant endpoint.
 
-## 6. Run Tests
+## 6. Payments API notes
+
+Create one receipt with one or more allocations using `POST /payments/records`:
+
+```json
+{
+  "receipt_number": "RCT-20261210-001",
+  "total_amount": 150,
+  "payment_method": "bank_transfer",
+  "allocations": [
+    {
+      "invoice_id": 7,
+      "payment_type": "rental",
+      "payment_amount": 100
+    },
+    {
+      "invoice_id": 7,
+      "deposit_id": 3,
+      "payment_type": "deposit",
+      "payment_amount": 50
+    }
+  ]
+}
+```
+
+The allocation amounts must add up to `total_amount`. Include both IDs on a
+deposit allocation when it should count toward the invoice's paid amount. The
+backend calculates invoice totals from the rental and deposit records. Get the
+full receipt and all its allocations from `GET /payments/transactions/:id`.
+
+The one-time database change is in
+`migrations/20261210_add_payment_transactions.sql`. Apply it before deploying
+this backend version. Full deposit refunds require `eligible_to_refund`; a
+partial refund requires the deposit to be `checking` and its deduction record
+to reconcile with the refund amount.
+
+The Payments scheduler checks due deposits every minute. When the three-day
+checking period ends, it changes the deposit to `eligible_to_refund` and adds
+an in-app reminder. The app reads reminders from `GET /payments/reminders` and
+marks one read with `POST /payments/reminders/:reminderId/read`. Filter unread
+items by `read_at: null`. Apply `migrations/20261210_add_reminder_read_at.sql`
+to an existing database before deploying this reminder API.
+
+## 7. Run Tests
 
 Navigate to the backend directory:
 
@@ -199,7 +242,7 @@ dart test
 
 Both commands should complete successfully before submitting backend changes.
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 | Problem | Possible Solution |
 |---|---|
@@ -210,7 +253,7 @@ Both commands should complete successfully before submitting backend changes.
 | 502 AI Provider Error | Check Gemini API configuration and provider availability. |
 | 503 AI Not Configured | Check the required environment variables. |
 
-## 8. Security Notes
+## 9. Security Notes
 
 - Never commit API keys, passwords, tokens, or service account JSON files.
 - Store sensitive credentials outside the Git repository.
