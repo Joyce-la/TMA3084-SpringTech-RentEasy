@@ -170,8 +170,8 @@ AssistantReplyLayout? buildAssistantReplyLayout(
       cards: [
         for (final vehicle in available)
           AssistantReplyCard(
-            title: vehicle.name,
-            subtitle: '${vehicle.plateNumber} · ${vehicle.type}',
+            title: vehicle.plateNumber,
+            subtitle: '${vehicle.name} · ${vehicle.type}',
             trailing: 'Available',
             trailingColor: const Color(0xFF008A62),
           ),

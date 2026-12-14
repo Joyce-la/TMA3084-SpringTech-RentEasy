@@ -6,11 +6,16 @@ import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:src/providers/assistant_provider.dart';
+import 'package:src/providers/deposit_provider.dart';
 import 'package:src/providers/fleet_provider.dart';
 import 'package:src/providers/invoice_provider.dart';
+import 'package:src/providers/maintenance_provider.dart';
+import 'package:src/providers/report_provider.dart';
 
 import '../../models/chat_message.dart';
+import '../../models/vehicle.dart';
 import '../../theme/rent_easy_theme.dart';
+import '../fleet/vehicle_details_screen.dart';
 
 class AiAssistantScreen extends StatefulWidget {
   const AiAssistantScreen({super.key});
@@ -165,7 +170,18 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     final assistant = context.read<AssistantProvider>();
     final vehicles = context.read<FleetProvider>().vehicles;
     final invoices = context.read<InvoiceProvider>().invoices;
-    final future = assistant.ask(text, vehicles, invoices: invoices);
+    final deposits = context.read<DepositProvider>().deposits;
+    final maintenance = context.read<MaintenanceProvider>();
+    final reportDashboard = context.read<ReportProvider>().dashboard;
+    final future = assistant.ask(
+      text,
+      vehicles,
+      invoices: invoices,
+      deposits: deposits,
+      maintenanceRecords: maintenance.records,
+      maintenanceStatusFor: maintenance.statusFor,
+      reportDashboard: reportDashboard,
+    );
     _scrollToEnd();
     await future;
     _scrollToEnd();
@@ -224,6 +240,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                 },
               ),
             ),
+            if (assistant.messages.length > 1) _buildDisclaimer(),
             _buildInputBar(assistant),
           ],
         ),
@@ -292,6 +309,9 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           _suggestion(Icons.history, 'QAA 1234 history'),
           _suggestion(Icons.shield_outlined, 'Insurance alerts'),
           _suggestion(Icons.bar_chart_outlined, 'Financial summaries'),
+          _suggestion(Icons.receipt_long_outlined, 'Show unpaid invoices'),
+          _suggestion(Icons.payments_outlined, 'Outstanding payments'),
+          _suggestion(Icons.account_balance_wallet_outlined, 'Deposit refunds'),
         ],
       ),
     );
@@ -381,47 +401,51 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (message.layout case final layout?)
-                  _buildStructuredReply(layout)
-                else
-                  Text(
-                    message.text,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: RentEasyTheme.ink),
-                  ),
-                if (message.showDisclaimer) ...[
-                  const SizedBox(height: 10),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Padding(
-                        padding: EdgeInsets.only(top: 1),
-                        child: Icon(
-                          Icons.info_outline,
-                          size: 12,
-                          color: RentEasyTheme.muted,
-                        ),
-                      ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          'AI-generated content may be inaccurate. Please '
-                          'verify when necessary.',
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: RentEasyTheme.muted,
-                                fontSize: 9,
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
+                Text(
+                  message.text,
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: RentEasyTheme.ink),
+                ),
+                if (message.layout case final layout?) ...[
+                  const SizedBox(height: 12),
+                  _buildStructuredReply(layout),
                 ],
               ],
             ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildDisclaimer() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 2),
+      child: Center(
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6,
+          children: [
+            const Icon(
+              Icons.info_outline,
+              size: 14,
+              color: RentEasyTheme.muted,
+            ),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width - 72,
+              ),
+              child: Text(
+                'AI responses may be inaccurate. Verify important details.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: RentEasyTheme.muted),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -466,64 +490,111 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
 
   Widget _buildReplyCard(AssistantReplyCard card) {
     final textTheme = Theme.of(context).textTheme;
+    final vehicle = _vehicleForCard(card);
+    final detail = card.detail?.trim();
+    final trailingValue = card.trailing?.trim();
+    final statusDetail = detail?.replaceFirst(
+      RegExp(r'^status\s*:\s*', caseSensitive: false),
+      '',
+    );
+    final hasDuplicateStatus =
+        detail != null &&
+        trailingValue != null &&
+        RegExp(r'^status\s*:', caseSensitive: false).hasMatch(detail) &&
+        statusDetail!.toLowerCase() == trailingValue.toLowerCase();
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 7),
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-      decoration: BoxDecoration(
+      child: Material(
         color: RentEasyTheme.surface,
-        border: Border.all(color: RentEasyTheme.outline),
-        borderRadius: BorderRadius.circular(13),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  card.title,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: RentEasyTheme.ink,
-                    fontWeight: FontWeight.w700,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: RentEasyTheme.outline),
+          borderRadius: BorderRadius.circular(13),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: vehicle == null
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => VehicleDetailsScreen(vehicle: vehicle),
                   ),
                 ),
-                if (card.subtitle case final subtitle?) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    style: textTheme.labelSmall?.copyWith(
-                      color: RentEasyTheme.neutralInk,
-                    ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        card.title,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: RentEasyTheme.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (card.subtitle case final subtitle?) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          subtitle,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: RentEasyTheme.neutralInk,
+                          ),
+                        ),
+                      ],
+                      if (detail != null && !hasDuplicateStatus) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          detail,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: RentEasyTheme.muted,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-                if (card.detail case final detail?) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    detail,
-                    style: textTheme.labelSmall?.copyWith(
+                ),
+                if (trailingValue != null || vehicle != null) ...[
+                  const SizedBox(width: 8),
+                  if (trailingValue != null)
+                    Text(
+                      trailingValue,
+                      textAlign: TextAlign.end,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: card.trailingColor ?? RentEasyTheme.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  if (vehicle != null)
+                    const Icon(
+                      Icons.chevron_right,
+                      size: 18,
                       color: RentEasyTheme.muted,
                     ),
-                  ),
                 ],
               ],
             ),
           ),
-          if (card.trailing case final trailing?) ...[
-            const SizedBox(width: 8),
-            Text(
-              trailing,
-              textAlign: TextAlign.end,
-              style: textTheme.labelSmall?.copyWith(
-                color: card.trailingColor ?? RentEasyTheme.ink,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
+  }
+
+  VehicleData? _vehicleForCard(AssistantReplyCard card) {
+    final cardText = '${card.title} ${card.subtitle ?? ''}'
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]'), '');
+    for (final vehicle in context.read<FleetProvider>().vehicles) {
+      final plate = vehicle.plateNumber.toLowerCase().replaceAll(
+        RegExp(r'[^a-z0-9]'),
+        '',
+      );
+      if (plate.isNotEmpty && cardText.contains(plate)) return vehicle;
+    }
+    return null;
   }
 
   Widget _buildInputBar(AssistantProvider assistant) {

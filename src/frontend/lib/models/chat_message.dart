@@ -42,7 +42,7 @@ class ChatMessage {
 
   const ChatMessage.ai(
     String text, {
-    bool showDisclaimer = true,
+    bool showDisclaimer = false,
     AssistantReplyLayout? layout,
   }) : this(
          text: text,

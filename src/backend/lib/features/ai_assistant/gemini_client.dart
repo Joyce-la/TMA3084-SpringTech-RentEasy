@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:backend/core/config.dart';
+import 'package:backend/features/ai_assistant/assistant_data_tools.dart';
+import 'package:backend/features/ai_assistant/assistant_reply.dart';
 import 'package:backend/features/ai_assistant/prompt.dart';
 import 'package:http/http.dart' as http;
 
@@ -42,16 +44,74 @@ class GeminiClient {
     http.Client? client,
     String? apiKey,
     String? model,
+    AssistantDataTools dataTools = const AssistantDataTools(),
     Duration timeout = const Duration(seconds: 12),
   }) : _client = client ?? http.Client(),
        _apiKey = apiKey ?? AppConfig.geminiApiKey,
        _model = model ?? AppConfig.geminiModel,
+       _dataTools = dataTools,
        _timeout = timeout;
 
   final http.Client _client;
   final String _apiKey;
   final String _model;
+  final AssistantDataTools _dataTools;
   final Duration _timeout;
+
+  static const _replySchema = <String, Object?>{
+    'type': 'object',
+    'properties': {
+      'reply': {'type': 'string'},
+      'layout': {
+        'type': 'object',
+        'properties': {
+          'title': {'type': 'string'},
+          'intro': {'type': 'string'},
+          'icon': {
+            'type': 'string',
+            'enum': [
+              'sparkles',
+              'car',
+              'maintenance',
+              'insurance',
+              'warning',
+              'finance',
+              'report',
+            ],
+          },
+          'cards': {
+            'type': 'array',
+            'items': {
+              'type': 'object',
+              'properties': {
+                'title': {'type': 'string'},
+                'subtitle': {'type': 'string'},
+                'detail': {'type': 'string'},
+                'trailing': {'type': 'string'},
+                'tone': {
+                  'type': 'string',
+                  'enum': ['neutral', 'info', 'success', 'warning', 'error'],
+                },
+                'is_money': {'type': 'boolean'},
+                'money_amount': {'type': 'number'},
+              },
+              'required': [
+                'title',
+                'subtitle',
+                'detail',
+                'trailing',
+                'tone',
+                'is_money',
+                'money_amount',
+              ],
+            },
+          },
+        },
+        'required': ['title', 'intro', 'icon', 'cards'],
+      },
+    },
+    'required': ['reply', 'layout'],
+  };
 
   /// Sends a message to Gemini and returns its text response.
   ///
@@ -60,6 +120,23 @@ class GeminiClient {
   Future<String> generateReply({
     required String message,
     required String vehicleContext,
+    String reportContext = 'No report data was provided.',
+    String paymentContext = 'No payment or deposit data was provided.',
+    List<ChatTurn> history = const [],
+  }) async => (await generateStructuredReply(
+    message: message,
+    vehicleContext: vehicleContext,
+    reportContext: reportContext,
+    paymentContext: paymentContext,
+    history: history,
+  )).reply;
+
+  /// Sends a message to Gemini and parses its optional card presentation.
+  Future<AssistantReply> generateStructuredReply({
+    required String message,
+    required String vehicleContext,
+    String reportContext = 'No report data was provided.',
+    String paymentContext = 'No payment or deposit data was provided.',
     List<ChatTurn> history = const [],
   }) async {
     if (_apiKey.isEmpty || _model.isEmpty) {
@@ -74,36 +151,87 @@ class GeminiClient {
       '/v1beta/models/$_model:generateContent',
     );
 
-    final requestBody = jsonEncode({
-      'systemInstruction': {
-        'parts': [
-          {'text': AssistantPrompt.build(vehicleContext: vehicleContext)},
-        ],
-      },
-      'contents': [
-        for (final turn in history)
-          {
-            'role': turn.role == 'user' ? 'user' : 'model',
-            'parts': [
-              {'text': turn.text},
-            ],
-          },
+    final contents = <Map<String, Object?>>[
+      for (final turn in history)
         {
-          'role': 'user',
+          'role': turn.role == 'user' ? 'user' : 'model',
           'parts': [
-            {'text': message},
+            {'text': turn.text},
           ],
         },
-      ],
-      'generationConfig': {
-        'temperature': 0.2,
-        'maxOutputTokens': 500,
+      {
+        'role': 'user',
+        'parts': [
+          {'text': message},
+        ],
       },
-    });
+    ];
+    for (var toolTurn = 0; toolTurn < 3; toolTurn++) {
+      final requestBody = jsonEncode({
+        'systemInstruction': {
+          'parts': [
+            {
+              'text': AssistantPrompt.build(
+                vehicleContext: vehicleContext,
+                reportContext: reportContext,
+                paymentContext: paymentContext,
+              ),
+            },
+          ],
+        },
+        'contents': contents,
+        'tools': [
+          {'functionDeclarations': AssistantDataTools.declarations},
+        ],
+        'toolConfig': {
+          'functionCallingConfig': {'mode': toolTurn == 2 ? 'NONE' : 'AUTO'},
+        },
+        'generationConfig': {
+          'temperature': 0.2,
+          'maxOutputTokens': 500,
+          'responseMimeType': 'application/json',
+          'responseJsonSchema': _replySchema,
+        },
+      });
 
-    final http.Response response;
+      final response = await _send(uri, requestBody);
+      final modelContent = _candidateContent(response.body);
+      final calls = _functionCalls(modelContent);
+      if (calls.isNotEmpty && toolTurn < 2) {
+        contents.add({'role': 'model', 'parts': modelContent['parts'] as List});
+        for (final call in calls.take(3)) {
+          final name = call['name'];
+          final result = name is String
+              ? await _dataTools.execute(name, call['args'])
+              : {'error': 'Invalid function call.'};
+          contents.add({
+            'role': 'user',
+            'parts': [
+              {
+                'functionResponse': {
+                  'name': name,
+                  'response': result,
+                },
+              },
+            ],
+          });
+        }
+        continue;
+      }
+      if (calls.isNotEmpty) {
+        throw const AiBackendException(
+          'The AI could not complete the request.',
+        );
+      }
+      return AssistantReply.fromModelOutput(_extractText(response.body));
+    }
+
+    throw const AiBackendException('The AI could not complete the request.');
+  }
+
+  Future<http.Response> _send(Uri uri, String requestBody) async {
     try {
-      response = await _client
+      final response = await _client
           .post(
             uri,
             headers: {
@@ -113,6 +241,18 @@ class GeminiClient {
             body: requestBody,
           )
           .timeout(_timeout);
+      if (response.statusCode == 429) {
+        throw const AiBackendException(
+          'AI quota exceeded.',
+          statusCode: 429,
+        );
+      }
+      if (response.statusCode != 200) {
+        throw AiBackendException(
+          'The AI provider returned ${response.statusCode}.',
+        );
+      }
+      return response;
     } on TimeoutException {
       throw const AiBackendException(
         'The AI provider timed out.',
@@ -121,19 +261,38 @@ class GeminiClient {
     } on http.ClientException {
       throw const AiBackendException('Cannot reach the AI provider.');
     }
+  }
 
-    if (response.statusCode == 429) {
-      throw const AiBackendException('AI quota exceeded.', statusCode: 429);
-    }
-    if (response.statusCode != 200) {
-      // The provider's response body is not included: it may echo the
-      // request, which contains fleet data.
-      throw AiBackendException(
-        'The AI provider returned ${response.statusCode}.',
+  Map<String, dynamic> _candidateContent(String body) {
+    final Object? data;
+    try {
+      data = jsonDecode(body);
+    } on FormatException {
+      throw const AiBackendException(
+        'The AI provider sent an invalid reply.',
       );
     }
+    final candidates = data is Map ? data['candidates'] : null;
+    final content =
+        candidates is List && candidates.isNotEmpty && candidates.first is Map
+        ? (candidates.first as Map)['content']
+        : null;
+    if (content is! Map) {
+      throw const AiBackendException('The answer was blocked or empty.');
+    }
+    return Map<String, dynamic>.from(content);
+  }
 
-    return _extractText(response.body);
+  List<Map<String, dynamic>> _functionCalls(
+    Map<String, dynamic> content,
+  ) {
+    final parts = content['parts'];
+    if (parts is! List) return const [];
+    return [
+      for (final part in parts)
+        if (part is Map && part['functionCall'] is Map)
+          Map<String, dynamic>.from(part['functionCall'] as Map),
+    ];
   }
 
   /// Reads the answer text, or throws if it was blocked or malformed.
