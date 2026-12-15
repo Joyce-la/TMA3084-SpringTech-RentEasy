@@ -20,6 +20,7 @@ import 'package:src/services/api_client.dart';
 import 'package:src/services/fleet_api_client.dart';
 import 'package:src/services/maintenance_api_client.dart';
 import 'package:src/services/payments_api.dart';
+import 'package:src/services/report_api.dart';
 import 'package:src/theme/rent_easy_theme.dart';
 
 void main() {
@@ -86,9 +87,7 @@ class RentEasyApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (context) => ReportProvider(
-            fleetProvider: context.read<FleetProvider>(),
-            invoiceProvider: context.read<InvoiceProvider>(),
-            maintenanceProvider: context.read<MaintenanceProvider>(),
+            api: ReportApi(apiClient: context.read<ApiClient>()),
           ),
         ),
       ],

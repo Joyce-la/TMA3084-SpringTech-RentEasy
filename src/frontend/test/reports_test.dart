@@ -10,6 +10,8 @@ import 'package:src/screens/ai_assistant/ai_assistant_screen.dart';
 import 'package:src/screens/reports/report_dashboard_screen.dart';
 import 'package:src/screens/reports/reports_module_screen.dart';
 
+import 'report_data_fixtures.dart';
+
 Widget _wrapReports(Widget child) => MultiProvider(
   providers: [
     ChangeNotifierProvider(create: (_) => AssistantProvider()),
@@ -17,11 +19,7 @@ Widget _wrapReports(Widget child) => MultiProvider(
     ChangeNotifierProvider(create: (_) => InvoiceProvider()),
     ChangeNotifierProvider(create: (_) => MaintenanceProvider()),
     ChangeNotifierProvider(
-      create: (context) => ReportProvider(
-        fleetProvider: context.read<FleetProvider>(),
-        invoiceProvider: context.read<InvoiceProvider>(),
-        maintenanceProvider: context.read<MaintenanceProvider>(),
-      ),
+      create: (_) => ReportProvider(initialRecords: reportFixture()),
     ),
   ],
   child: MaterialApp(home: Scaffold(body: child)),
@@ -110,4 +108,36 @@ void main() {
     expect(find.text('Records'), findsOneWidget);
     expect(find.textContaining('rentals'), findsWidgets);
   });
+
+  testWidgets(
+    'monthly picker and export options can be cancelled or selected',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(_wrapReports(const ReportDashboardScreen()));
+
+      await tester.tap(find.byKey(const Key('report-date-picker')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('report-month-year-dialog')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('report-previous-year')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('report-month-4')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('report-period-picker-confirm')));
+      await tester.pumpAndSettle();
+      expect(find.text('April 2025'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('report-export-control')));
+      await tester.pumpAndSettle();
+      expect(find.text('Export report'), findsOneWidget);
+      await tester.tap(find.text('Excel workbook'));
+      await tester.pump();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Export report'), findsNothing);
+    },
+  );
 }

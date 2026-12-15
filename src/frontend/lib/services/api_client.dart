@@ -26,9 +26,18 @@ class ApiClient {
   final ApiIdTokenProvider? idTokenProvider;
 
   static const _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
+  // Fleet is configured with its own URL in some app builds. Reports and
+  // Payments use this shared client, so honor that same backend URL when the
+  // common API_BASE_URL has not been supplied.
+  static const _fleetBaseUrl = String.fromEnvironment('FLEET_API_BASE_URL');
+  static const _maintenanceBaseUrl = String.fromEnvironment(
+    'MAINTENANCE_API_BASE_URL',
+  );
 
   static String get _defaultBaseUrl {
     if (_configuredBaseUrl.isNotEmpty) return _configuredBaseUrl;
+    if (_fleetBaseUrl.isNotEmpty) return _fleetBaseUrl;
+    if (_maintenanceBaseUrl.isNotEmpty) return _maintenanceBaseUrl;
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:8080';
     }

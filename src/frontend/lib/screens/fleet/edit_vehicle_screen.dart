@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:src/models/vehicle.dart';
 import 'package:src/widgets/vehicle_photo.dart';
 
 import '../../mock_data/vehicles.dart';
@@ -52,13 +53,8 @@ class _EditVehicleScreenState extends State<EditVehicleScreen> {
     );
 
     vehicleTypes = [
-      'Sedan',
-      'Hatchback',
-      'SUV',
-      'MPV',
-      'Pickup',
-      if (!['Sedan', 'Hatchback', 'SUV', 'MPV', 'Pickup'].contains(v.type))
-        v.type,
+      ...vehicleCategoryOptions,
+      if (!vehicleCategoryOptions.contains(v.type)) v.type,
     ];
     selectedType = v.type;
     selectedStatus = v.status;

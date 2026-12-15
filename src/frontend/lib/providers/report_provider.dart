@@ -1,35 +1,40 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../mock_data/database_records.dart';
-import '../models/invoice.dart';
-import '../models/maintenance_record.dart';
 import '../models/report_data.dart';
-import '../models/vehicle.dart';
-import 'fleet_provider.dart';
-import 'invoice_provider.dart';
-import 'maintenance_provider.dart';
+import '../models/vehicle.dart' show vehicleCategoryOptions;
+import '../services/report_api.dart';
 import '../services/report_excel_export_service.dart';
 import '../services/report_pdf_export_service.dart';
 
 class ReportProvider extends ChangeNotifier {
   ReportProvider({
-    required this.fleetProvider,
-    required this.invoiceProvider,
-    required this.maintenanceProvider,
+    this.api,
+    Map<String, List<Map<String, Object?>>>? initialRecords,
+    Duration refreshInterval = const Duration(seconds: 15),
     DateTime? initialDate,
-  }) : _selectedDate = _initialReportDate(initialDate) {
-    fleetProvider.addListener(_onSourceChanged);
-    invoiceProvider.addListener(_onSourceChanged);
-    maintenanceProvider.addListener(_onSourceChanged);
+  }) : _selectedDate = _initialReportDate(initialDate),
+       _sourceRecords = Map.from(initialRecords ?? const {}) {
+    if (api != null) {
+      unawaited(refresh());
+      _refreshTimer = Timer.periodic(
+        refreshInterval,
+        (_) => unawaited(refresh()),
+      );
+    }
   }
 
-  final FleetProvider fleetProvider;
-  final InvoiceProvider invoiceProvider;
-  final MaintenanceProvider maintenanceProvider;
+  final ReportApi? api;
+  final Map<String, List<Map<String, Object?>>> _sourceRecords;
+  Timer? _refreshTimer;
+  bool _isLoading = false;
+  bool _hasLoaded = false;
+  String? _errorMessage;
+  DateTime? _lastUpdated;
   ReportPeriod _period = ReportPeriod.monthly;
   DateTime _selectedDate;
   Set<String>? _selectedCategories;
@@ -40,18 +45,58 @@ class ReportProvider extends ChangeNotifier {
   ReportPeriod get period => _period;
   DateTime get selectedDate => _selectedDate;
   bool get isExporting => _isExporting;
+  bool get isLoading => _isLoading;
+  bool get hasLoaded => _hasLoaded;
+  String? get errorMessage => _errorMessage;
+  DateTime? get lastUpdated => _lastUpdated;
   String? get activeChartId => _activeChartId;
   int? get activePointIndex => _activePointIndex;
 
+  /// Reloads report inputs from the configured backend API.
+  Future<void> refresh() async {
+    final reportApi = api;
+    if (reportApi == null || _isLoading) return;
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final snapshot = await reportApi.getSnapshot();
+      _sourceRecords
+        ..clear()
+        ..addAll(snapshot);
+      final selected = _selectedCategories;
+      if (selected != null) {
+        selected.removeWhere((category) => !categories.contains(category));
+        if (selected.length == categories.length &&
+            selected.containsAll(categories)) {
+          _selectedCategories = null;
+        }
+      }
+      _lastUpdated = DateTime.now();
+      _hasLoaded = true;
+    } catch (error) {
+      _errorMessage = error.toString();
+    } finally {
+      _isLoading = false;
+      clearTooltip(notify: false);
+      notifyListeners();
+    }
+  }
+
   List<String> get categories {
-    final result =
+    final observed =
         _records('Vehicle')
             .map((vehicle) => _stringValue(vehicle['category']).trim())
             .where((category) => category.isNotEmpty)
             .toSet()
             .toList()
           ..sort();
-    return List.unmodifiable(result);
+    return List.unmodifiable([
+      ...vehicleCategoryOptions,
+      ...observed.where(
+        (category) => !vehicleCategoryOptions.contains(category),
+      ),
+    ]);
   }
 
   bool get allCategoriesSelected => _selectedCategories == null;
@@ -157,51 +202,61 @@ class ReportProvider extends ChangeNotifier {
     }
 
     final invoiceRows = _records('Invoice');
-    final invoiceRowsByNumber = {
-      for (final row in invoiceRows)
-        if (row['invoiceNo'] is String) row['invoiceNo'] as String: row,
-    };
-    for (final invoice in invoiceProvider.invoices) {
-      final rawInvoice = invoiceRowsByNumber[invoice.invoiceNumber];
-      if (rawInvoice == null) continue;
+    for (final rawInvoice in invoiceRows) {
       final rentalId = _integerValue(rawInvoice['rentalId']);
       final rental = rentalId == null ? null : _rentalById(rentalId);
       final vehicleId = _integerValue(rental?['vehicleId']);
       if (rental == null || vehicleId == null) continue;
-      final vehicle = _vehicleInfo(vehicleId, fallback: invoice);
-      final customer = _customerNameForRental(
-        rental,
-        fallback: invoice.customerName,
-      );
+      final vehicle = _vehicleInfo(vehicleId);
+      final customer = _customerNameForRental(rental);
       final rawInvoiceId = _integerValue(rawInvoice['invoiceId']);
       final matchesCategory = _matchesCategory(vehicle.category, selected);
 
       final invoiceDate = _dateValue(rawInvoice['issueDate']);
-      final collectible = math.max(0.0, invoice.totalAmount - invoice.deposit);
-      var remaining = collectible;
-      final payments = _resolvePayments(
-        rawInvoiceId,
-        invoice.payments,
-        invoiceDate ?? _selectedDate,
+      final collectible = math.max(
+        0.0,
+        _numberValue(rawInvoice['totalAmount']) -
+            _numberValue(rawInvoice['depositAmount']),
       );
-      for (final resolvedPayment in payments) {
-        final payment = resolvedPayment.payment;
-        if (payment.description.trim().toLowerCase() == 'deposit') continue;
-        final paymentDate = resolvedPayment.date;
+      var remaining = collectible;
+      final payments =
+          _records('Payment')
+              .where(
+                (payment) =>
+                    rawInvoiceId != null &&
+                    _integerValue(payment['invoiceId']) == rawInvoiceId,
+              )
+              .toList()
+            ..sort((first, second) {
+              final fallback = invoiceDate ?? _selectedDate;
+              return (_dateValue(first['paymentDateTime']) ?? fallback)
+                  .compareTo(_dateValue(second['paymentDateTime']) ?? fallback);
+            });
+      for (final rawPayment in payments) {
+        final paymentType = _stringValue(rawPayment['paymentType']);
+        if (paymentType.toLowerCase() == 'deposit' ||
+            paymentType.toLowerCase() == 'refund') {
+          continue;
+        }
+        final paymentAmount = _numberValue(rawPayment['paymentAmount']);
+        final paymentDate =
+            _dateValue(rawPayment['paymentDateTime']) ??
+            invoiceDate ??
+            _selectedDate;
         if ((_period != ReportPeriod.daily &&
                 paymentDate.isAfter(generatedAt)) ||
             (_period == ReportPeriod.daily &&
                 !paymentDate.isBefore(rangeEnd)) ||
-            !payment.amount.isFinite ||
-            payment.amount <= 0) {
+            !paymentAmount.isFinite ||
+            paymentAmount <= 0) {
           continue;
         }
-        final recognized = math.min(remaining, payment.amount);
+        final recognized = math.min(remaining, paymentAmount);
         remaining = math.max(0, remaining - recognized);
         if (recognized <= 0) continue;
         final depositExcludedFromPayment = math.min(
           _numberValue(rawInvoice['depositAmount']),
-          math.max(0.0, payment.amount - recognized),
+          math.max(0.0, paymentAmount - recognized),
         );
         if (_isInPeriod(paymentDate, trendStart, trendEnd) && matchesCategory) {
           if (_period == ReportPeriod.daily && paymentDate.hour < 6) {
@@ -222,9 +277,8 @@ class ReportProvider extends ChangeNotifier {
           continue;
         }
         totalRevenue += recognized;
-        final rawPayment = resolvedPayment.rawRecord;
         final receiptNumber = _stringValue(
-          rawPayment?['receiptNumber'],
+          rawPayment['receiptNumber'],
           fallback: 'Receipt number unavailable',
         );
         details.add(
@@ -237,7 +291,7 @@ class ReportProvider extends ChangeNotifier {
             recordType: 'Recognized revenue',
             description: 'Received rent and fees',
             amount: recognized,
-            databaseId: _integerValue(rawPayment?['paymentId']),
+            databaseId: _integerValue(rawPayment['paymentId']),
             fields: [
               ReportRecordField(label: 'Customer', value: customer),
               ReportRecordField(label: 'Receipt number', value: receiptNumber),
@@ -252,22 +306,16 @@ class ReportProvider extends ChangeNotifier {
               ),
               ReportRecordField(
                 label: 'Payment method',
-                value: _stringValue(
-                  rawPayment?['paymentMethod'],
-                  fallback: payment.method,
-                ),
+                value: _stringValue(rawPayment['paymentMethod']),
               ),
               ReportRecordField(
                 label: 'Payment type',
-                value: _stringValue(
-                  rawPayment?['paymentType'],
-                  fallback: payment.description,
-                ),
+                value: _stringValue(rawPayment['paymentType']),
               ),
               ReportRecordField(
                 label: 'Payment amount',
-                value: _money(_numberValue(rawPayment?['paymentAmount'])),
-                rawValue: _numberValue(rawPayment?['paymentAmount']),
+                value: _money(paymentAmount),
+                rawValue: paymentAmount,
               ),
               if (depositExcludedFromPayment > 0)
                 ReportRecordField(
@@ -315,15 +363,9 @@ class ReportProvider extends ChangeNotifier {
             .max(0.0, collectible - remaining)
             .toDouble();
         final paymentStatus = _displayStatus(
-          _stringValue(
-            rawInvoice['paymentStatus'],
-            fallback: invoice.status.name,
-          ),
+          _stringValue(rawInvoice['paymentStatus']),
         );
-        final invoiceNumber = _stringValue(
-          rawInvoice['invoiceNo'],
-          fallback: invoice.invoiceNumber,
-        );
+        final invoiceNumber = _stringValue(rawInvoice['invoiceNo']);
         details.add(
           ReportRecordDetail(
             date: invoiceDate,
@@ -369,39 +411,45 @@ class ReportProvider extends ChangeNotifier {
       }
     }
 
-    for (final record in maintenanceProvider.records) {
-      if (record.status != MaintenanceRecordStatus.completed ||
-          !record.cost.isFinite ||
-          record.cost < 0) {
+    for (final record in _records('Maintenance')) {
+      final cost = _numberValue(record['cost']);
+      if (!_isCompletedMaintenance(record) || !cost.isFinite || cost < 0) {
         continue;
       }
-      final completionDate = record.completedDate;
+      final completionDate = _dateValue(record['completedDate']);
       if (completionDate == null) continue;
-      final vehicle = _vehicleInfo(record.vehicleId);
+      final vehicleId = _integerValue(record['vehicleId']);
+      if (vehicleId == null) continue;
+      final vehicle = _vehicleInfo(vehicleId);
       final matchesCategory = _matchesCategory(vehicle.category, selected);
       if (_period != ReportPeriod.daily &&
           _isInPeriod(completionDate, trendStart, trendEnd) &&
           matchesCategory) {
-        trendMaintenance[_trendBucketIndex(completionDate)] += record.cost;
+        trendMaintenance[_trendBucketIndex(completionDate)] += cost;
       }
       if (!_isInPeriod(completionDate, rangeStart, rangeEnd) ||
           !matchesCategory) {
         continue;
       }
-      totalMaintenanceCost += record.cost;
-      final serviceStatus = _displayStatus(record.status.name);
-      final completedAt = record.completedDate;
+      totalMaintenanceCost += cost;
+      final serviceStatus = _displayStatus(
+        _stringValue(record['serviceStatus']),
+      );
+      final serviceType = _stringValue(record['serviceType']);
+      final workshop = _stringValue(record['workshop']);
+      final startDate = _dateValue(record['startDate']);
+      final maintenanceId = _integerValue(record['maintenanceId']);
       details.add(
         ReportRecordDetail(
           date: completionDate,
-          reference: record.serviceType,
+          reference: serviceType,
           vehiclePlate: vehicle.plate,
           vehicleModel: vehicle.model,
           vehicleCategory: vehicle.category,
           recordType: 'Maintenance cost',
-          description: record.serviceType,
-          amount: record.cost,
-          databaseId: record.maintenanceId,
+          description: serviceType,
+          amount: cost,
+          databaseId: maintenanceId,
           fields: [
             ReportRecordField(
               label: 'Vehicle',
@@ -409,26 +457,24 @@ class ReportProvider extends ChangeNotifier {
             ),
             ReportRecordField(
               label: 'Service category',
-              value: record.category.label,
+              value: _displayStatus(_stringValue(record['serviceCategory'])),
             ),
-            ReportRecordField(label: 'Service type', value: record.serviceType),
-            ReportRecordField(label: 'Workshop', value: record.workshop),
+            ReportRecordField(label: 'Service type', value: serviceType),
+            ReportRecordField(label: 'Workshop', value: workshop),
             ReportRecordField(
               label: 'Service start date',
-              value: _displayDate(record.startDate),
-              rawValue: record.startDate,
+              value: startDate == null ? 'Not set' : _displayDate(startDate),
+              rawValue: startDate,
             ),
             ReportRecordField(
               label: 'Service completion date',
-              value: completedAt == null
-                  ? 'Not set'
-                  : _displayDate(completedAt),
-              rawValue: completedAt,
+              value: _displayDate(completionDate),
+              rawValue: completionDate,
             ),
             ReportRecordField(
               label: 'Maintenance cost',
-              value: _money(record.cost),
-              rawValue: record.cost,
+              value: _money(cost),
+              rawValue: cost,
             ),
             ReportRecordField(label: 'Service status', value: serviceStatus),
           ],
@@ -442,7 +488,9 @@ class ReportProvider extends ChangeNotifier {
         final revenueOrder = (revenueByCategory[b] ?? 0).compareTo(
           revenueByCategory[a] ?? 0,
         );
-        return revenueOrder == 0 ? a.compareTo(b) : revenueOrder;
+        return revenueOrder == 0
+            ? allCategories.indexOf(a).compareTo(allCategories.indexOf(b))
+            : revenueOrder;
       });
     final selectedCategoryLabels = selected.toList()..sort();
     final categoryValues = categoryLabels
@@ -611,40 +659,52 @@ class ReportProvider extends ChangeNotifier {
       }
     }
 
-    final invoiceRowsByNumber = {
-      for (final row in _records('Invoice'))
-        if (row['invoiceNo'] is String) row['invoiceNo'] as String: row,
-    };
-    for (final invoice in invoiceProvider.invoices) {
-      final rawInvoice = invoiceRowsByNumber[invoice.invoiceNumber];
-      if (rawInvoice == null) continue;
+    for (final rawInvoice in _records('Invoice')) {
       final rentalId = _integerValue(rawInvoice['rentalId']);
       final rental = rentalId == null ? null : _rentalById(rentalId);
       final vehicleId = _integerValue(rental?['vehicleId']);
       if (vehicleId == null) continue;
-      final vehicle = _vehicleInfo(vehicleId, fallback: invoice);
+      final vehicle = _vehicleInfo(vehicleId);
       if (!_matchesCategory(vehicle.category, selected)) continue;
 
       final invoiceDate = _dateValue(rawInvoice['issueDate']);
-      var remaining = math.max(0.0, invoice.totalAmount - invoice.deposit);
-      final payments = _resolvePayments(
-        _integerValue(rawInvoice['invoiceId']),
-        invoice.payments,
-        invoiceDate ?? _selectedDate,
+      var remaining = math.max(
+        0.0,
+        _numberValue(rawInvoice['totalAmount']) -
+            _numberValue(rawInvoice['depositAmount']),
       );
-      for (final resolvedPayment in payments) {
-        final payment = resolvedPayment.payment;
-        if (payment.description.trim().toLowerCase() == 'deposit' ||
-            !payment.amount.isFinite ||
-            payment.amount <= 0) {
+      final invoiceId = _integerValue(rawInvoice['invoiceId']);
+      final payments =
+          _records('Payment')
+              .where(
+                (payment) =>
+                    invoiceId != null &&
+                    _integerValue(payment['invoiceId']) == invoiceId,
+              )
+              .toList()
+            ..sort((first, second) {
+              final fallback = invoiceDate ?? _selectedDate;
+              return (_dateValue(first['paymentDateTime']) ?? fallback)
+                  .compareTo(_dateValue(second['paymentDateTime']) ?? fallback);
+            });
+      for (final payment in payments) {
+        final paymentType = _stringValue(payment['paymentType']).toLowerCase();
+        final amount = _numberValue(payment['paymentAmount']);
+        if (paymentType == 'deposit' ||
+            paymentType == 'refund' ||
+            !amount.isFinite ||
+            amount <= 0) {
           continue;
         }
-        final date = resolvedPayment.date;
+        final date =
+            _dateValue(payment['paymentDateTime']) ??
+            invoiceDate ??
+            _selectedDate;
         if ((_period != ReportPeriod.daily && date.isAfter(now)) ||
             (_period == ReportPeriod.daily && !date.isBefore(end))) {
           continue;
         }
-        final recognized = math.min(remaining, payment.amount);
+        final recognized = math.min(remaining, amount);
         remaining = math.max(0, remaining - recognized);
         if (recognized > 0 && _isInPeriod(date, start, end)) {
           revenue += recognized;
@@ -657,18 +717,21 @@ class ReportProvider extends ChangeNotifier {
       }
     }
 
-    for (final record in maintenanceProvider.records) {
-      final completionDate = record.completedDate;
-      if (record.status != MaintenanceRecordStatus.completed ||
+    for (final record in _records('Maintenance')) {
+      final completionDate = _dateValue(record['completedDate']);
+      final cost = _numberValue(record['cost']);
+      if (!_isCompletedMaintenance(record) ||
           completionDate == null ||
-          !record.cost.isFinite ||
-          record.cost < 0 ||
+          !cost.isFinite ||
+          cost < 0 ||
           !_isInPeriod(completionDate, start, end)) {
         continue;
       }
-      final vehicle = _vehicleInfo(record.vehicleId);
+      final vehicleId = _integerValue(record['vehicleId']);
+      if (vehicleId == null) continue;
+      final vehicle = _vehicleInfo(vehicleId);
       if (_matchesCategory(vehicle.category, selected)) {
-        maintenance += record.cost;
+        maintenance += cost;
       }
     }
 
@@ -748,19 +811,6 @@ class ReportProvider extends ChangeNotifier {
     if (notify) notifyListeners();
   }
 
-  void _onSourceChanged() {
-    final selected = _selectedCategories;
-    if (selected != null) {
-      selected.removeWhere((category) => !categories.contains(category));
-      if (selected.length == categories.length &&
-          selected.containsAll(categories)) {
-        _selectedCategories = null;
-      }
-    }
-    clearTooltip(notify: false);
-    notifyListeners();
-  }
-
   final _pdfExportService = ReportPdfExportService();
   final _excelExportService = ReportExcelExportService();
 
@@ -827,9 +877,7 @@ class ReportProvider extends ChangeNotifier {
 
   @override
   void dispose() {
-    fleetProvider.removeListener(_onSourceChanged);
-    invoiceProvider.removeListener(_onSourceChanged);
-    maintenanceProvider.removeListener(_onSourceChanged);
+    _refreshTimer?.cancel();
     super.dispose();
   }
 
@@ -908,8 +956,7 @@ class ReportProvider extends ChangeNotifier {
       selected.contains(category);
 
   List<Map<String, Object?>> _records(String table) =>
-      (mockDatabase[table] ?? const <Map<String, Object?>>[])
-          .cast<Map<String, Object?>>();
+      _sourceRecords[table] ?? const <Map<String, Object?>>[];
 
   Map<String, Object?>? _rentalById(int id) =>
       _findById('Rental', 'rentalId', id);
@@ -929,132 +976,38 @@ class ReportProvider extends ChangeNotifier {
   }
 
   Map<String, Object?>? _maintenanceRecordById(int id) {
-    for (final record in maintenanceProvider.records) {
-      if (record.maintenanceId != id) continue;
-      return {
-        'maintenanceId': record.maintenanceId,
-        'vehicleId': record.vehicleId,
-        'serviceCategory': record.category.label,
-        'serviceType': record.serviceType,
-        'startDate': record.startDate,
-        'endDate': record.endDate,
-        'completedDate': record.completedDate,
-        'cost': record.cost,
-        'description': record.description,
-        'workshop': record.workshop,
-        'serviceStatus': record.status.name,
-      };
-    }
-    return null;
-  }
-
-  String _customerNameForRental(
-    Map<String, Object?> rental, {
-    String fallback = 'Customer name unavailable',
-  }) {
-    final userId = _integerValue(rental['userId']);
-    if (userId == null) return fallback;
-    final user = _findById('User', 'userId', userId);
-    return _stringValue(user?['name'], fallback: fallback);
-  }
-
-  List<_ResolvedReportPayment> _resolvePayments(
-    int? invoiceId,
-    List<InvoicePaymentData> payments,
-    DateTime fallbackDate,
-  ) {
-    final matchedPaymentIds = <int>{};
-    final resolved = <_ResolvedReportPayment>[];
-    for (final payment in payments) {
-      final rawRecord = _matchingPayment(
-        invoiceId,
-        payment,
-        matchedPaymentIds,
-        fallbackDate: fallbackDate,
-      );
-      resolved.add(
-        _ResolvedReportPayment(
-          payment: payment,
-          rawRecord: rawRecord,
-          date:
-              _dateValue(rawRecord?['paymentDateTime']) ??
-              _paymentDate(payment, fallbackDate),
-        ),
-      );
-    }
-    resolved.sort((a, b) => a.date.compareTo(b.date));
-    return resolved;
-  }
-
-  Map<String, Object?>? _matchingPayment(
-    int? invoiceId,
-    InvoicePaymentData payment,
-    Set<int> matchedPaymentIds, {
-    required DateTime fallbackDate,
-  }) {
-    if (invoiceId == null) return null;
-    final paymentDate = _paymentDate(payment, fallbackDate);
-    for (final row in _records('Payment')) {
-      if (_integerValue(row['invoiceId']) != invoiceId ||
-          _stringValue(row['paymentType']).toLowerCase() == 'deposit' ||
-          _numberValue(row['paymentAmount']) != payment.amount) {
-        continue;
-      }
-      final paymentId = _integerValue(row['paymentId']);
-      if (paymentId == null || matchedPaymentIds.contains(paymentId)) continue;
-      final rawDate = DateTime.tryParse('${row['paymentDateTime']}');
-      if (rawDate == null || !_sameDate(rawDate, paymentDate)) continue;
-      matchedPaymentIds.add(paymentId);
-      return row;
-    }
-    return null;
+    return _findById('Maintenance', 'maintenanceId', id);
   }
 
   Map<String, Object?>? _findById(String table, String field, int id) {
     for (final row in _records(table)) {
-      if (row[field] == id) return row;
+      if (_integerValue(row[field]) == id) return row;
     }
     return null;
   }
 
-  _VehicleInfo _vehicleInfo(int id, {InvoiceData? fallback}) {
+  _VehicleInfo _vehicleInfo(int id) {
     final row = _findById('Vehicle', 'vehicleId', id);
-    final rawPlate = _stringValue(row?['plateNo']);
-    final fleetVehicle = fleetProvider.vehicles.cast<VehicleData?>().firstWhere(
-      (vehicle) => vehicle?.plateNumber == rawPlate,
-      orElse: () => fleetProvider.vehicles.cast<VehicleData?>().firstWhere(
-        (vehicle) => vehicle?.plateNumber == fallback?.plateNumber,
-        orElse: () => null,
-      ),
-    );
     return _VehicleInfo(
-      // Reports are calculated from the frontend sample database. Keep its
-      // category/model values authoritative so the category picker and
-      // filtered records always use the same source, even while Fleet API data
-      // is loading or unavailable.
-      plate: rawPlate.isNotEmpty ? rawPlate : fleetVehicle?.plateNumber ?? '',
-      model: _stringValue(row?['model'], fallback: fleetVehicle?.name ?? ''),
-      category: _stringValue(
-        row?['category'],
-        fallback: fleetVehicle?.type ?? '',
-      ),
+      plate: _stringValue(row?['plateNo']),
+      model: _stringValue(row?['model']),
+      category: _stringValue(row?['category']),
     );
+  }
+
+  String _customerNameForRental(Map<String, Object?> rental) => _stringValue(
+    rental['customerName'],
+    fallback: 'Customer name unavailable',
+  );
+
+  bool _isCompletedMaintenance(Map<String, Object?> record) {
+    final status = _stringValue(record['serviceStatus']).toLowerCase();
+    return status == 'done' || status == 'completed';
   }
 
   bool _isActiveRental(Map<String, Object?> record) {
     final status = _stringValue(record['status']).toLowerCase();
     return status != 'cancelled' && status != 'canceled';
-  }
-
-  DateTime _paymentDate(InvoicePaymentData payment, DateTime fallback) {
-    final pieces = payment.date.trim().split(RegExp(r'\s+'));
-    if (pieces.length < 2) return fallback;
-    final day = int.tryParse(pieces[0]);
-    final month = _monthIndex(pieces[1]);
-    final year = pieces.length >= 3 ? int.tryParse(pieces[2]) : fallback.year;
-    if (day == null || month == null || year == null) return fallback;
-    if (day < 1 || day > DateTime(year, month + 1, 0).day) return fallback;
-    return DateTime(year, month, day);
   }
 
   DateTime? _dateValue(Object? value) {
@@ -1093,13 +1046,7 @@ class ReportProvider extends ChangeNotifier {
 
   static DateTime _initialReportDate(DateTime? supplied) {
     if (supplied != null) return _dateOnly(supplied);
-    final pickupDates = (mockDatabase['Rental'] ?? const [])
-        .map((rental) => DateTime.tryParse('${rental['pickupDateTime']}'))
-        .whereType<DateTime>()
-        .toList();
-    if (pickupDates.isEmpty) return _dateOnly(DateTime.now());
-    pickupDates.sort();
-    return _dateOnly(pickupDates.last.toLocal());
+    return _dateOnly(DateTime.now());
   }
 
   static DateTime _normalizeDate(DateTime date, ReportPeriod period) =>
@@ -1117,24 +1064,24 @@ class ReportProvider extends ChangeNotifier {
   static DateTime _dateOnly(DateTime date) =>
       DateTime(date.year, date.month, date.day);
 
-  static int? _integerValue(Object? value) => value is int ? value : null;
+  static int? _integerValue(Object? value) => switch (value) {
+    int number => number,
+    num number => number.toInt(),
+    String text => int.tryParse(text.trim()),
+    _ => null,
+  };
 
-  static double _numberValue(Object? value) =>
-      value is num && value.isFinite ? value.toDouble() : 0;
+  static double _numberValue(Object? value) {
+    final parsed = switch (value) {
+      num number => number.toDouble(),
+      String text => double.tryParse(text),
+      _ => null,
+    };
+    return parsed != null && parsed.isFinite ? parsed : 0;
+  }
 
   static String _stringValue(Object? value, {String fallback = ''}) =>
       value is String && value.isNotEmpty ? value : fallback;
-
-  static int? _monthIndex(String month) {
-    final value = month.toLowerCase();
-    for (var index = 0; index < _monthNames.length; index++) {
-      if (_monthNames[index].toLowerCase() == value ||
-          _shortMonthNames[index].toLowerCase() == value) {
-        return index + 1;
-      }
-    }
-    return null;
-  }
 
   static String _fullDate(DateTime date) =>
       '${date.day} ${_monthNames[date.month - 1]} ${date.year}';
@@ -1180,18 +1127,6 @@ class _VehicleInfo {
   final String plate;
   final String model;
   final String category;
-}
-
-class _ResolvedReportPayment {
-  const _ResolvedReportPayment({
-    required this.payment,
-    required this.rawRecord,
-    required this.date,
-  });
-
-  final InvoicePaymentData payment;
-  final Map<String, Object?>? rawRecord;
-  final DateTime date;
 }
 
 class _SummaryTotals {

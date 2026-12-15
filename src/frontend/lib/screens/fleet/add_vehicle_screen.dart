@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:src/providers/fleet_provider.dart';
+import 'package:src/models/vehicle.dart';
 import 'package:src/widgets/vehicle_photo.dart';
 
 import '../../mock_data/vehicles.dart';
@@ -23,13 +24,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
   final insuranceDateController = TextEditingController();
   final roadTaxDateController = TextEditingController();
 
-  final List<String> vehicleTypes = const [
-    'Sedan',
-    'Hatchback',
-    'SUV',
-    'MPV',
-    'Pickup',
-  ];
+  final List<String> vehicleTypes = vehicleCategoryOptions;
   String selectedType = 'Sedan';
   VehicleStatus selectedStatus = VehicleStatus.available;
 

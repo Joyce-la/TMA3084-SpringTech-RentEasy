@@ -20,7 +20,8 @@ class ReportDashboardScreen extends StatefulWidget {
   State<ReportDashboardScreen> createState() => _ReportDashboardScreenState();
 }
 
-class _ReportDashboardScreenState extends State<ReportDashboardScreen> {
+class _ReportDashboardScreenState extends State<ReportDashboardScreen>
+    with WidgetsBindingObserver {
   static const _navy = RentEasyTheme.primary;
   final ScrollController _scrollController = ScrollController();
   final Map<String, GlobalKey> _chartBoundaryKeys = {
@@ -36,11 +37,20 @@ class _ReportDashboardScreenState extends State<ReportDashboardScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _scrollController.addListener(_handleScroll);
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      context.read<ReportProvider>().refresh();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _scrollController
       ..removeListener(_handleScroll)
       ..dispose();
@@ -155,193 +165,232 @@ class _ReportDashboardScreenState extends State<ReportDashboardScreen> {
         children: [
           if (_showCompactFilters) _compactFilterBar(context, report),
           Expanded(
-            child: SingleChildScrollView(
-              controller: _scrollController,
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _periodSelector(report),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(flex: 5, child: _dateSelector(context, report)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 3,
-                        child: _categorySelector(context, report),
-                      ),
-                      const SizedBox(width: 4),
-                      _exportIcon(context, report),
-                    ],
-                  ),
-                  if (!report.allCategoriesSelected)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: Wrap(
-                        spacing: 6,
-                        children: [
-                          for (final category in report.selectedCategories)
-                            Chip(label: Text(category)),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Period summary',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      TextButton.icon(
-                        key: const Key('report-calculation-info'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: RentEasyTheme.neutralInk,
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                        ),
-                        onPressed: () => _showCalculationInfo(context),
-                        icon: const Icon(Icons.info_outline, size: 18),
-                        label: const Text('How calculated'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  LayoutBuilder(
-                    builder: (context, constraints) => GridView.count(
-                      key: const Key('report-kpi-grid'),
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisCount: constraints.maxWidth < 340 ? 1 : 2,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      childAspectRatio: constraints.maxWidth < 340 ? 3.2 : 1.9,
+            child: RefreshIndicator(
+              onRefresh: report.refresh,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                controller: _scrollController,
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _periodSelector(report),
+                    const SizedBox(height: 8),
+                    Row(
                       children: [
-                        ReportSummaryCard(
-                          title: 'Total rentals',
-                          value: '${data.summary.totalRentals}',
-                          comparison: _comparisonText(
-                            data.summary.totalRentals.toDouble(),
-                            data.summary.previousTotalRentals.toDouble(),
-                            data.summary.comparisonLabel,
-                          ),
-                          comparisonColor: _comparisonColor(
-                            data.summary.totalRentals.toDouble(),
-                            data.summary.previousTotalRentals.toDouble(),
-                          ),
-                          onTap: () => _openKpiDetails(
-                            context,
-                            data,
-                            title: 'Rental details',
-                            recordType: 'Rental',
-                            summaryValue:
-                                '${data.summary.totalRentals} rentals',
-                            emptyMessage: 'No rentals in this period.',
-                          ),
+                        Expanded(
+                          flex: 5,
+                          child: _dateSelector(context, report),
                         ),
-                        ReportSummaryCard(
-                          title: 'Total revenue',
-                          value: _kpiMoney(data.summary.totalRevenue),
-                          comparison: _comparisonText(
-                            data.summary.totalRevenue,
-                            data.summary.previousTotalRevenue,
-                            data.summary.comparisonLabel,
-                          ),
-                          comparisonColor: _comparisonColor(
-                            data.summary.totalRevenue,
-                            data.summary.previousTotalRevenue,
-                          ),
-                          onTap: () => _openKpiDetails(
-                            context,
-                            data,
-                            title: 'Revenue details',
-                            recordType: 'Recognized revenue',
-                            summaryValue: _kpiMoney(data.summary.totalRevenue),
-                            emptyMessage:
-                                'No received rent or fees in this period.',
-                          ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 3,
+                          child: _categorySelector(context, report),
                         ),
-                        ReportSummaryCard(
-                          title: 'Outstanding payments',
-                          value: _kpiMoney(data.summary.outstandingPayments),
-                          comparison: report.period == ReportPeriod.daily
-                              ? 'Invoices issued on this date'
-                              : data.summary.outstandingPayments > 0
-                              ? 'Awaiting payment'
-                              : 'No unpaid balance',
-                          comparisonColor: report.period == ReportPeriod.daily
-                              ? RentEasyTheme.neutralInk
-                              : data.summary.outstandingPayments > 0
-                              ? RentEasyTheme.error
-                              : RentEasyTheme.onSuccessContainer,
-                          comparisonMaxLines:
-                              report.period == ReportPeriod.daily ? 2 : 1,
-                          onTap: () => _openKpiDetails(
-                            context,
-                            data,
-                            title: 'Unpaid invoice details',
-                            recordType: 'Outstanding balance',
-                            summaryValue: _kpiMoney(
-                              data.summary.outstandingPayments,
-                            ),
-                            emptyMessage:
-                                'No outstanding invoices for this period.',
-                          ),
-                        ),
-                        ReportSummaryCard(
-                          title: 'Maintenance cost',
-                          value: _kpiMoney(data.summary.maintenanceCost),
-                          comparison: data.summary.maintenanceCost == 0
-                              ? 'No maintenance'
-                              : _comparisonText(
-                                  data.summary.maintenanceCost,
-                                  data.summary.previousMaintenanceCost,
-                                  data.summary.comparisonLabel,
+                        const SizedBox(width: 4),
+                        _exportIcon(context, report),
+                      ],
+                    ),
+                    if (report.errorMessage != null)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Unable to load live report data. ${report.errorMessage}',
+                                  style: const TextStyle(color: Colors.red),
                                 ),
-                          comparisonColor: data.summary.maintenanceCost == 0
-                              ? RentEasyTheme.muted
-                              : _comparisonColor(
-                                  data.summary.maintenanceCost,
-                                  data.summary.previousMaintenanceCost,
-                                  increasedColor:
-                                      RentEasyTheme.onWarningContainer,
-                                  decreasedColor:
-                                      RentEasyTheme.onSuccessContainer,
-                                ),
-                          onTap: () => _openKpiDetails(
-                            context,
-                            data,
-                            title: 'Maintenance details',
-                            recordType: 'Maintenance cost',
-                            summaryValue: _kpiMoney(
-                              data.summary.maintenanceCost,
-                            ),
-                            emptyMessage: 'No completed maintenance costs in this period.',
+                              ),
+                              IconButton(
+                                tooltip: 'Retry report data',
+                                onPressed: report.isLoading
+                                    ? null
+                                    : report.refresh,
+                                icon: const Icon(Icons.refresh),
+                              ),
+                            ],
                           ),
+                        ),
+                      )
+                    else if (report.isLoading && !report.hasLoaded)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 12),
+                        child: LinearProgressIndicator(),
+                      ),
+                    if (!report.allCategoriesSelected)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Wrap(
+                          spacing: 6,
+                          children: [
+                            for (final category in report.selectedCategories)
+                              Chip(label: Text(category)),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Period summary',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        TextButton.icon(
+                          key: const Key('report-calculation-info'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: RentEasyTheme.neutralInk,
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                          ),
+                          onPressed: () => _showCalculationInfo(context),
+                          icon: const Icon(Icons.info_outline, size: 18),
+                          label: const Text('How calculated'),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  _sectionHeading('Report breakdown'),
-                  const SizedBox(height: 10),
-                  _chart(report, data.revenueByPeriod),
-                  const SizedBox(height: 14),
-                  _chart(report, data.revenueVsMaintenance),
-                  if (data.revenueVsMaintenance.note != null) ...[
+                    const SizedBox(height: 10),
+                    LayoutBuilder(
+                      builder: (context, constraints) => GridView.count(
+                        key: const Key('report-kpi-grid'),
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisCount: constraints.maxWidth < 340 ? 1 : 2,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                        childAspectRatio: constraints.maxWidth < 340
+                            ? 3.2
+                            : 1.9,
+                        children: [
+                          ReportSummaryCard(
+                            title: 'Total rentals',
+                            value: '${data.summary.totalRentals}',
+                            comparison: _comparisonText(
+                              data.summary.totalRentals.toDouble(),
+                              data.summary.previousTotalRentals.toDouble(),
+                              data.summary.comparisonLabel,
+                            ),
+                            comparisonColor: _comparisonColor(
+                              data.summary.totalRentals.toDouble(),
+                              data.summary.previousTotalRentals.toDouble(),
+                            ),
+                            onTap: () => _openKpiDetails(
+                              context,
+                              data,
+                              title: 'Rental details',
+                              recordType: 'Rental',
+                              summaryValue:
+                                  '${data.summary.totalRentals} rentals',
+                              emptyMessage: 'No rentals in this period.',
+                            ),
+                          ),
+                          ReportSummaryCard(
+                            title: 'Total revenue',
+                            value: _kpiMoney(data.summary.totalRevenue),
+                            comparison: _comparisonText(
+                              data.summary.totalRevenue,
+                              data.summary.previousTotalRevenue,
+                              data.summary.comparisonLabel,
+                            ),
+                            comparisonColor: _comparisonColor(
+                              data.summary.totalRevenue,
+                              data.summary.previousTotalRevenue,
+                            ),
+                            onTap: () => _openKpiDetails(
+                              context,
+                              data,
+                              title: 'Revenue details',
+                              recordType: 'Recognized revenue',
+                              summaryValue: _kpiMoney(
+                                data.summary.totalRevenue,
+                              ),
+                              emptyMessage:
+                                  'No received rent or fees in this period.',
+                            ),
+                          ),
+                          ReportSummaryCard(
+                            title: 'Outstanding payments',
+                            value: _kpiMoney(data.summary.outstandingPayments),
+                            comparison: report.period == ReportPeriod.daily
+                                ? 'Invoices issued on this date'
+                                : data.summary.outstandingPayments > 0
+                                ? 'Awaiting payment'
+                                : 'No unpaid balance',
+                            comparisonColor: report.period == ReportPeriod.daily
+                                ? RentEasyTheme.neutralInk
+                                : data.summary.outstandingPayments > 0
+                                ? RentEasyTheme.error
+                                : RentEasyTheme.onSuccessContainer,
+                            comparisonMaxLines:
+                                report.period == ReportPeriod.daily ? 2 : 1,
+                            onTap: () => _openKpiDetails(
+                              context,
+                              data,
+                              title: 'Unpaid invoice details',
+                              recordType: 'Outstanding balance',
+                              summaryValue: _kpiMoney(
+                                data.summary.outstandingPayments,
+                              ),
+                              emptyMessage:
+                                  'No outstanding invoices for this period.',
+                            ),
+                          ),
+                          ReportSummaryCard(
+                            title: 'Maintenance cost',
+                            value: _kpiMoney(data.summary.maintenanceCost),
+                            comparison: data.summary.maintenanceCost == 0
+                                ? 'No maintenance'
+                                : _comparisonText(
+                                    data.summary.maintenanceCost,
+                                    data.summary.previousMaintenanceCost,
+                                    data.summary.comparisonLabel,
+                                  ),
+                            comparisonColor: data.summary.maintenanceCost == 0
+                                ? RentEasyTheme.muted
+                                : _comparisonColor(
+                                    data.summary.maintenanceCost,
+                                    data.summary.previousMaintenanceCost,
+                                    increasedColor:
+                                        RentEasyTheme.onWarningContainer,
+                                    decreasedColor:
+                                        RentEasyTheme.onSuccessContainer,
+                                  ),
+                            onTap: () => _openKpiDetails(
+                              context,
+                              data,
+                              title: 'Maintenance details',
+                              recordType: 'Maintenance cost',
+                              summaryValue: _kpiMoney(
+                                data.summary.maintenanceCost,
+                              ),
+                              emptyMessage: 'No completed maintenance costs in this period.',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    _noMaintenanceCostNote(data.revenueVsMaintenance.note!),
+                    _sectionHeading('Report breakdown'),
+                    const SizedBox(height: 10),
+                    _chart(report, data.revenueByPeriod),
+                    const SizedBox(height: 14),
+                    _chart(report, data.revenueVsMaintenance),
+                    if (data.revenueVsMaintenance.note != null) ...[
+                      const SizedBox(height: 8),
+                      _noMaintenanceCostNote(data.revenueVsMaintenance.note!),
+                    ],
+                    const SizedBox(height: 14),
+                    _chart(report, data.outstandingByAge),
+                    const SizedBox(height: 14),
+                    _chart(report, data.revenueByCategory),
                   ],
-                  const SizedBox(height: 14),
-                  _chart(report, data.outstandingByAge),
-                  const SizedBox(height: 14),
-                  _chart(report, data.revenueByCategory),
-                ],
+                ),
               ),
             ),
           ),
