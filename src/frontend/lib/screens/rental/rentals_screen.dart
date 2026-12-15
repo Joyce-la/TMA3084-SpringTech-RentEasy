@@ -4,6 +4,11 @@ import 'package:src/models/rental.dart';
 import 'package:src/providers/fleet_provider.dart';
 import 'package:src/providers/rental_provider.dart';
 import 'package:src/widgets/app_top_bar.dart';
+import 'package:src/widgets/rental_calendar_card.dart';
+import 'package:src/widgets/rental_card.dart';
+import 'package:src/widgets/status_filter_chip.dart';
+import 'package:src/screens/rental/available_car_screen.dart';
+import 'package:src/screens/rental/create_rental_screen.dart';
 
 class RentalScreen extends StatefulWidget {
   const RentalScreen({super.key});
@@ -18,21 +23,6 @@ class _RentalScreenState extends State<RentalScreen> {
 
   final TextEditingController _searchController = TextEditingController();
 
-  static const List<String> _monthNames = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-
   static const List<String> _shortMonths = [
     'Jan',
     'Feb',
@@ -46,16 +36,6 @@ class _RentalScreenState extends State<RentalScreen> {
     'Oct',
     'Nov',
     'Dec',
-  ];
-
-  static const List<String> _weekdays = [
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-    'Sat',
-    'Sun',
   ];
 
   @override
@@ -78,32 +58,47 @@ class _RentalScreenState extends State<RentalScreen> {
     return 'RM${amount.toStringAsFixed(2)}';
   }
 
+  /// "10 Nov" for one day, "10 - 13 Nov" or "28 Nov - 2 Dec" for a range.
+  String _formatRange(DateTime start, DateTime? end) {
+    if (end == null || end == start) return _formatDateShort(start);
+    if (start.month == end.month && start.year == end.year) {
+      return '${start.day} - ${_formatDateShort(end)}';
+    }
+    return '${_formatDateShort(start)} - ${_formatDateShort(end)}';
+  }
+
+  String _selectionLabel(RentalProvider provider) => _formatRange(
+    provider.rangeStart ?? provider.selectedDate,
+    provider.rangeEnd,
+  );
+
+  /// First tap picks the start date, second tap picks the end date. Once
+  /// the range is complete, open the Available Car screen, or show a
+  /// "no vehicles" message when nothing is free (FR-07 / BR-03).
   void _onDateTapped(BuildContext context, DateTime date) {
     final rentalProvider = context.read<RentalProvider>();
-    rentalProvider.selectDate(date);
+    final rangeComplete = rentalProvider.selectRangeDate(date);
+    if (!rangeComplete) return;
 
-    final fleetProvider = context.read<FleetProvider>();
-    final vehicles = fleetProvider.vehicles;
-
-    if (vehicles.isEmpty) return;
-
-    final pickup = DateTime(date.year, date.month, date.day, 9, 0);
-    final returnDate = pickup.add(const Duration(days: 1));
-
-    final availableVehicles = vehicles
-        .where(
-          (v) => rentalProvider.isVehicleAvailable(
-            plateNumber: v.plateNumber,
-            pickupDateTime: pickup,
-            returnDateTime: returnDate,
-          ),
-        )
-        .toList();
+    final start = rentalProvider.rangeStart!;
+    final end = rentalProvider.rangeEnd!;
+    final availableVehicles = rentalProvider.availableVehiclesForRange(
+      context.read<FleetProvider>().vehicles,
+    );
 
     if (availableVehicles.isEmpty) {
-      _showUnavailableDialog(context, date, returnDate);
+      _showUnavailableDialog(context, start, end);
     } else {
-      _showAvailableVehiclesSheet(context, date, availableVehicles);
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => AvailableCarScreen(
+            startDate: start,
+            endDate: end,
+            vehicles: availableVehicles,
+          ),
+        ),
+      );
     }
   }
 
@@ -112,80 +107,57 @@ class _RentalScreenState extends State<RentalScreen> {
     DateTime startDate,
     DateTime endDate,
   ) {
+    final dates = startDate == endDate
+        ? _formatDateShort(startDate)
+        : '${_formatDateShort(startDate)} - ${_formatDateShort(endDate)}';
+
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('No Car Available'),
-        content: Text(
-          'No car available on ${_formatDateShort(startDate)} - ${_formatDateShort(endDate)}.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Back'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showAvailableVehiclesSheet(
-    BuildContext context,
-    DateTime date,
-    List<dynamic> availableVehicles,
-  ) {
-    showModalBottomSheet<void>(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Available Car (${_formatDateShort(date)})',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                itemCount: availableVehicles.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (_, index) {
-                  final v = availableVehicles[index];
-                  return ListTile(
-                    tileColor: _cardTint,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    leading: const Icon(Icons.directions_car, color: _navy),
-                    title: Text(
-                      '${v.name} (${v.plateNumber})',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(v.type),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _openCreateRental(context);
-                    },
-                  );
-                },
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'No vehicles available on ($dates)',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 14),
+              SizedBox(
+                width: 110,
+                height: 34,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFDDDDE2),
+                    foregroundColor: Colors.black,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: const Text(
+                    'Back',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
+  /// Method 2 of creating a rental: "+ New Rental" opens an empty form.
   void _openCreateRental(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Create New Rental screen coming next.')),
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const CreateRentalScreen()),
     );
   }
 
@@ -199,7 +171,6 @@ class _RentalScreenState extends State<RentalScreen> {
   Widget build(BuildContext context) {
     return Consumer<RentalProvider>(
       builder: (context, provider, _) {
-        final selectedDate = provider.selectedDate;
         final filtered = provider.filteredRentals;
 
         return SafeArea(
@@ -218,16 +189,19 @@ class _RentalScreenState extends State<RentalScreen> {
                   },
                 ),
                 const SizedBox(height: 14),
-                _buildCalendarCard(context, provider),
+                RentalCalendarCard(
+                  provider: provider,
+                  onDateTap: (date) => _onDateTapped(context, date),
+                ),
                 const SizedBox(height: 16),
-                _buildSectionHeader(context, selectedDate),
+                _buildSectionHeader(context, provider),
                 const SizedBox(height: 10),
                 _buildSearchField(provider),
                 const SizedBox(height: 12),
                 _buildStatusChips(provider),
                 const SizedBox(height: 14),
                 if (filtered.isEmpty)
-                  _buildEmptyState(selectedDate)
+                  _buildEmptyState(_selectionLabel(provider))
                 else
                   ListView.separated(
                     itemCount: filtered.length,
@@ -235,7 +209,7 @@ class _RentalScreenState extends State<RentalScreen> {
                     physics: const NeverScrollableScrollPhysics(),
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
-                      return _RentalCard(
+                      return RentalCard(
                         rental: filtered[index],
                         formattedDates:
                             '${_formatDateSlash(filtered[index].pickupDateTime)} - ${_formatDateSlash(filtered[index].returnDateTime)}',
@@ -264,148 +238,23 @@ class _RentalScreenState extends State<RentalScreen> {
     );
   }
 
-  Widget _buildCalendarCard(BuildContext context, RentalProvider provider) {
-    final focusedMonth = provider.focusedMonth;
-    final selectedDate = provider.selectedDate;
-    final daysInMonth = DateTime(
-      focusedMonth.year,
-      focusedMonth.month + 1,
-      0,
-    ).day;
-    final firstWeekdayIndex =
-        DateTime(focusedMonth.year, focusedMonth.month, 1).weekday -
-        1; // Mon = 0 .. Sun = 6
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: _navy,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Text(
-                '${_monthNames[focusedMonth.month - 1]} ${focusedMonth.year}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const Spacer(),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                onPressed: () => provider.changeMonth(-1),
-                icon: const Icon(Icons.chevron_left, color: Colors.white70),
-              ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                onPressed: () => provider.changeMonth(1),
-                icon: const Icon(Icons.chevron_right, color: Colors.white70),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: _weekdays
-                .map(
-                  (d) => Expanded(
-                    child: Center(
-                      child: Text(
-                        d,
-                        style: const TextStyle(
-                          color: Colors.white60,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: 8),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: firstWeekdayIndex + daysInMonth,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              mainAxisSpacing: 6,
-              crossAxisSpacing: 6,
-              childAspectRatio: 1.15,
-            ),
-            itemBuilder: (context, index) {
-              if (index < firstWeekdayIndex) {
-                return const SizedBox.shrink();
-              }
-              final dayNumber = index - firstWeekdayIndex + 1;
-              final cellDate = DateTime(
-                focusedMonth.year,
-                focusedMonth.month,
-                dayNumber,
-              );
-              final isSelected =
-                  cellDate.year == selectedDate.year &&
-                  cellDate.month == selectedDate.month &&
-                  cellDate.day == selectedDate.day;
-              final hasRentals = provider.rentals.any(
-                (r) => r.isActiveOnDate(cellDate),
-              );
-
-              return InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => _onDateTapped(context, cellDate),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? Colors.white
-                        : Colors.white.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        '$dayNumber',
-                        style: TextStyle(
-                          color: isSelected ? _navy : Colors.white,
-                          fontSize: 12,
-                          fontWeight: isSelected
-                              ? FontWeight.bold
-                              : FontWeight.w500,
-                        ),
-                      ),
-                      if (hasRentals)
-                        Container(
-                          margin: const EdgeInsets.only(top: 2),
-                          width: 4,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: isSelected ? _navy : Colors.lightBlueAccent,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader(BuildContext context, DateTime selectedDate) {
+  Widget _buildSectionHeader(BuildContext context, RentalProvider provider) {
     return Row(
       children: [
-        Text(
-          'Rentals: ${_formatDateShort(selectedDate)}',
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+        Flexible(
+          child: Text(
+            'Rentals: ${_selectionLabel(provider)}',
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+          ),
         ),
+        if (provider.rangeEnd != null)
+          IconButton(
+            tooltip: 'Clear dates',
+            visualDensity: VisualDensity.compact,
+            onPressed: provider.clearRange,
+            icon: const Icon(Icons.close, size: 18),
+          ),
         const Spacer(),
         ElevatedButton.icon(
           onPressed: () => _openCreateRental(context),
@@ -432,7 +281,7 @@ class _RentalScreenState extends State<RentalScreen> {
       controller: _searchController,
       onChanged: provider.updateSearchQuery,
       decoration: InputDecoration(
-        hintText: 'Search',
+        hintText: 'Search by customer, plate, or vehicle',
         prefixIcon: const Icon(Icons.search, size: 20),
         suffixIcon: provider.searchQuery.isNotEmpty
             ? IconButton(
@@ -470,56 +319,19 @@ class _RentalScreenState extends State<RentalScreen> {
         children: filters.map((entry) {
           final label = entry.$1;
           final status = entry.$2;
-          final isSelected = provider.selectedStatus == status;
-          final count = provider.countForStatus(status);
 
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              selected: isSelected,
-              onSelected: (_) => provider.selectStatus(status),
-              selectedColor: _navy,
-              backgroundColor: Colors.grey.shade200,
-              labelStyle: TextStyle(
-                color: isSelected ? Colors.white : Colors.black87,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-              label: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(label),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? Colors.white.withValues(alpha: 0.22)
-                          : Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '$count',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: isSelected ? Colors.white : Colors.black87,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          return StatusFilterChip(
+            label: label,
+            count: provider.countForStatus(status),
+            selected: provider.selectedStatus == status,
+            onSelected: () => provider.selectStatus(status),
           );
         }).toList(),
       ),
     );
   }
 
-  Widget _buildEmptyState(DateTime selectedDate) {
+  Widget _buildEmptyState(String dateLabel) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
@@ -536,7 +348,7 @@ class _RentalScreenState extends State<RentalScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'No rentals found for ${_formatDateShort(selectedDate)}.',
+            'No rentals found for $dateLabel.',
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
@@ -545,213 +357,6 @@ class _RentalScreenState extends State<RentalScreen> {
             style: TextStyle(fontSize: 12, color: Colors.black54),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _RentalCard extends StatelessWidget {
-  const _RentalCard({
-    required this.rental,
-    required this.formattedDates,
-    required this.formattedTotal,
-    required this.onTap,
-    required this.onInvoiceTap,
-  });
-
-  final RentalData rental;
-  final String formattedDates;
-  final String formattedTotal;
-  final VoidCallback onTap;
-  final VoidCallback onInvoiceTap;
-
-  static const Color _cardTint = Color(0xFFF3F4F8);
-
-  String get _rentalStatusText {
-    return switch (rental.status) {
-      RentalStatus.active => 'Active',
-      RentalStatus.onRental => 'On Rental',
-      RentalStatus.returned => 'Returned',
-      RentalStatus.overdue => 'Overdue',
-      RentalStatus.done => 'Done',
-    };
-  }
-
-  String get _paymentStatusText {
-    return switch (rental.paymentStatus) {
-      PaymentStatus.unpaid => 'Unpaid',
-      PaymentStatus.halfPay => 'Half Pay',
-      PaymentStatus.paidFull => 'Paid Full',
-    };
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: _cardTint,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.directions_car_outlined,
-                    color: Colors.black54,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        rental.rentalId,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.blue,
-                        ),
-                      ),
-                      Text(
-                        rental.customerName,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        _rentalStatusText,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.orange.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        _paymentStatusText,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.deepOrange,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Vehicle',
-                        style: TextStyle(fontSize: 10, color: Colors.black54),
-                      ),
-                      Text(
-                        '${rental.vehicleName} (${rental.plateNumber})',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      const Text(
-                        'Duration',
-                        style: TextStyle(fontSize: 10, color: Colors.black54),
-                      ),
-                      Text(
-                        formattedDates,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                const Text(
-                  'Total Rental: ',
-                  style: TextStyle(fontSize: 12, color: Colors.black54),
-                ),
-                Text(
-                  formattedTotal,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.green,
-                  ),
-                ),
-                const Spacer(),
-                GestureDetector(
-                  onTap: onInvoiceTap,
-                  child: const Text(
-                    'View Invoice',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.blue,
-                      decoration: TextDecoration.underline,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:src/models/rental.dart';
+import 'package:src/models/vehicle.dart';
 
 class RentalProvider extends ChangeNotifier {
   DateTime _selectedDate = DateTime.now();
@@ -12,14 +13,32 @@ class RentalProvider extends ChangeNotifier {
   String _searchQuery = '';
   final List<RentalData> _rentals = [];
 
+  // Date range picked on the calendar (date-only values, end inclusive).
+  DateTime? _rangeStart;
+  DateTime? _rangeEnd;
+
   DateTime get selectedDate => _selectedDate;
   DateTime get focusedMonth => _focusedMonth;
   RentalStatus? get selectedStatus => _selectedStatus;
   String get searchQuery => _searchQuery;
   List<RentalData> get rentals => List.unmodifiable(_rentals);
+  DateTime? get rangeStart => _rangeStart;
+  DateTime? get rangeEnd => _rangeEnd;
 
+  bool get isPickingEndDate => _rangeStart != null && _rangeEnd == null;
+
+  /// Rentals that overlap the selected range (or the selected day when no
+  /// range is complete yet).
   List<RentalData> get rentalsForSelectedDate {
-    return _rentals.where((r) => r.isActiveOnDate(_selectedDate)).toList();
+    final start = _rangeStart ?? _selectedDate;
+    final endExclusive = (_rangeEnd ?? start).add(const Duration(days: 1));
+    return _rentals
+        .where(
+          (r) =>
+              r.pickupDateTime.isBefore(endExclusive) &&
+              r.returnDateTime.isAfter(start),
+        )
+        .toList();
   }
 
   int countForStatus(RentalStatus? status) {
@@ -63,6 +82,58 @@ class RentalProvider extends ChangeNotifier {
       if (overlaps) return false;
     }
     return true;
+  }
+
+  bool selectRangeDate(DateTime date) {
+    final day = DateTime(date.year, date.month, date.day);
+    final start = _rangeStart;
+    if (start == null || _rangeEnd != null || day.isBefore(start)) {
+      _rangeStart = day;
+      _rangeEnd = null;
+    } else {
+      _rangeEnd = day;
+    }
+    _selectedDate = _rangeStart!;
+    _focusedMonth = DateTime(day.year, day.month, 1);
+    notifyListeners();
+    return _rangeEnd != null;
+  }
+
+  void clearRange() {
+    _rangeStart = null;
+    _rangeEnd = null;
+    notifyListeners();
+  }
+
+  /// Vehicles free for the whole selected range: not in maintenance or
+  /// unavailable, not rented today if the range includes today, and with no
+  /// overlapping booking. Returns an empty list until a range is complete.
+  List<VehicleData> availableVehiclesForRange(
+    List<VehicleData> fleet, {
+    DateTime? now,
+  }) {
+    final start = _rangeStart;
+    final end = _rangeEnd;
+    if (start == null || end == null) return const [];
+
+    final pickup = start;
+    final returnTime = end.add(const Duration(days: 1));
+    final current = now ?? DateTime.now();
+    final today = DateTime(current.year, current.month, current.day);
+    final includesToday = !today.isBefore(start) && !today.isAfter(end);
+
+    return fleet.where((v) {
+      if (v.status == VehicleStatus.maintenance ||
+          v.status == VehicleStatus.unavailable) {
+        return false;
+      }
+      if (includesToday && v.status == VehicleStatus.rented) return false;
+      return isVehicleAvailable(
+        plateNumber: v.plateNumber,
+        pickupDateTime: pickup,
+        returnDateTime: returnTime,
+      );
+    }).toList();
   }
 
   void selectDate(DateTime date) {
