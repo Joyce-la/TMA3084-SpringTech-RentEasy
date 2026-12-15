@@ -11,9 +11,14 @@ import 'payments_screen_components.dart';
 import 'refund_deposit_screen.dart';
 
 class DepositScreen extends StatefulWidget {
-  const DepositScreen({super.key, this.onInvoiceSelected});
+  const DepositScreen({
+    super.key,
+    this.onInvoiceSelected,
+    this.initialInvoiceNumber,
+  });
 
   final VoidCallback? onInvoiceSelected;
+  final String? initialInvoiceNumber;
 
   @override
   State<DepositScreen> createState() => _DepositScreenState();
@@ -36,6 +41,9 @@ class _DepositScreenState extends State<DepositScreen> {
     _depositScrollController.addListener(_updateDepositFade);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (widget.initialInvoiceNumber != null && mounted) {
+        context.read<DepositProvider>().setSelectedStatus(null);
+      }
       _updateFade();
       _updateDepositFade();
     });
@@ -87,7 +95,13 @@ class _DepositScreenState extends State<DepositScreen> {
   @override
   Widget build(BuildContext context) {
     final depositProvider = context.watch<DepositProvider>();
-    final visibleDeposits = depositProvider.visibleDeposits;
+    final visibleDeposits = depositProvider.visibleDeposits
+        .where(
+          (deposit) =>
+              widget.initialInvoiceNumber == null ||
+              deposit.invoiceNumber == widget.initialInvoiceNumber,
+        )
+        .toList();
 
     return Scaffold(
       backgroundColor: RentEasyTheme.canvas,

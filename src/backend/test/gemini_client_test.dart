@@ -64,6 +64,57 @@ void main() {
       expect(await _ask(client), 'Part one. Part two.');
     });
 
+    test('parses a structured reply and card layout', () async {
+      Map<String, dynamic>? sent;
+      final client = GeminiClient(
+        apiKey: 'k',
+        model: 'm',
+        client: MockClient((request) async {
+          sent = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response(
+            _answer(
+              jsonEncode({
+                'reply': 'There is one unpaid invoice.',
+                'layout': {
+                  'title': 'Unpaid invoices',
+                  'intro': '1 invoice needs payment',
+                  'icon': 'finance',
+                  'cards': [
+                    {
+                      'title': 'INV-100',
+                      'subtitle': 'ABC 1234',
+                      'detail': 'Balance RM120',
+                      'trailing': 'Unpaid',
+                      'tone': 'warning',
+                      'is_money': false,
+                      'money_amount': 0,
+                      'entity_type': 'invoice',
+                      'entity_key': 'INV-100',
+                    },
+                  ],
+                },
+              }),
+            ),
+            200,
+          );
+        }),
+      );
+
+      final reply = await client.generateStructuredReply(
+        message: 'Show unpaid invoices',
+        vehicleContext: '[]',
+      );
+
+      expect(reply.reply, 'There is one unpaid invoice.');
+      expect(reply.layout?.title, 'Unpaid invoices');
+      expect(reply.layout?.cards, hasLength(1));
+      expect(reply.layout?.cards.single.entityType, 'invoice');
+      expect(reply.layout?.cards.single.entityKey, 'INV-100');
+      final generationConfig =
+          sent!['generationConfig'] as Map<String, dynamic>;
+      expect(generationConfig['responseMimeType'], 'application/json');
+    });
+
     group('errors', () {
       test('returns 503 when the API key or model is not set', () async {
         final noKey = GeminiClient(

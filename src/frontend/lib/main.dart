@@ -17,6 +17,7 @@ import 'package:src/providers/invoice_provider.dart';
 import 'package:src/providers/maintenance_provider.dart';
 import 'package:src/providers/report_provider.dart';
 import 'package:src/services/api_client.dart';
+import 'package:src/services/assistant_api_client.dart';
 import 'package:src/services/fleet_api_client.dart';
 import 'package:src/services/maintenance_api_client.dart';
 import 'package:src/services/payments_api.dart';
@@ -58,7 +59,13 @@ class RentEasyApp extends StatelessWidget {
           create: (context) =>
               PaymentsApi(apiClient: context.read<ApiClient>()),
         ),
-        ChangeNotifierProvider(create: (_) => AssistantProvider()),
+        ChangeNotifierProvider(
+          create: (_) => AssistantProvider(
+            apiClient: useFleetApi
+                ? AssistantApiClient(idTokenProvider: apiIdTokenProvider)
+                : null,
+          ),
+        ),
         ChangeNotifierProvider(create: (_) => RentalProvider()),
         ChangeNotifierProvider(
           create: (_) => useFleetApi

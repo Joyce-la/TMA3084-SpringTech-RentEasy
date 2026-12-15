@@ -52,17 +52,24 @@ Future<Response> onRequest(RequestContext context) async {
   }
 
   try {
-    final reply = await context.read<GeminiClient>().generateReply(
+    final reply = await context.read<GeminiClient>().generateStructuredReply(
       message: request.message,
       history: request.history,
       vehicleContext: request.vehicles.isEmpty
           ? 'No vehicle data was provided.'
           : jsonEncode(request.vehicles),
+      reportContext: request.reports.isEmpty
+          ? 'No report data was provided.'
+          : jsonEncode(request.reports),
+      paymentContext: jsonEncode({
+        'invoices': request.payments,
+        'deposits': request.deposits,
+      }),
     );
     return Response.json(
       body: {
         'success': true,
-        'data': {'reply': reply},
+        'data': reply.toJson(),
       },
     );
   } on AiBackendException catch (e) {
