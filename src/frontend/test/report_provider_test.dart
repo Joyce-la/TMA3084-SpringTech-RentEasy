@@ -94,7 +94,11 @@ void main() {
       expect(provider.dashboard.summary.totalRevenue, 400);
       expect(provider.dashboard.summary.outstandingPayments, 100);
       expect(provider.dashboard.summary.maintenanceCost, 200);
-      expect(provider.dashboard.revenueByCategory.series.single.values, [400]);
+      final categoryChart = provider.dashboard.revenueByCategory;
+      final categoryValues = categoryChart.series.single.values;
+      expect(categoryChart.labels.length, provider.categories.length);
+      expect(categoryValues.first, 400);
+      expect(categoryValues.skip(1), everyElement(0));
     });
 
     test('resolves report relationships when MySQL IDs arrive as strings', () {
