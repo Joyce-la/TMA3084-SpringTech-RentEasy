@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
@@ -6,25 +7,46 @@ import '../mock_data/database_records.dart';
 import '../mock_data/maintenance_records.dart';
 import '../mock_data/vehicles.dart';
 import '../models/maintenance_record.dart';
+import '../services/maintenance_api_client.dart';
+import 'fleet_provider.dart';
 
 class MaintenanceProvider extends ChangeNotifier {
   MaintenanceProvider({
     List<MaintenanceRecord>? initialRecords,
     List<VehicleData>? initialVehicles,
+    MaintenanceApiClient? apiClient,
+    FleetProvider? fleetProvider,
+    bool loadFromApi = false,
   }) : _records = List<MaintenanceRecord>.from(
-         initialRecords ?? mockMaintenanceRecords,
+         initialRecords ??
+             (loadFromApi && apiClient != null
+                 ? const []
+                 : mockMaintenanceRecords),
        ),
-       _vehicles = List<VehicleData>.from(initialVehicles ?? mockVehicles);
+       _vehicles = List<VehicleData>.from(initialVehicles ?? mockVehicles),
+       _apiClient = apiClient,
+       _isLoading = loadFromApi && apiClient != null {
+    _fleetProvider = fleetProvider;
+    _fleetProvider?.addListener(_onFleetChanged);
+    if (_isLoading) unawaited(refresh());
+  }
 
   final List<MaintenanceRecord> _records;
   final List<VehicleData> _vehicles;
+  final MaintenanceApiClient? _apiClient;
+  late final FleetProvider? _fleetProvider;
   String _searchQuery = '';
   String _selectedStatus = 'All';
+  bool _isLoading;
+  String? _errorMessage;
 
   List<MaintenanceRecord> get records =>
       UnmodifiableListView<MaintenanceRecord>(_records);
   List<VehicleData> get vehicles =>
-      UnmodifiableListView<VehicleData>(_vehicles);
+      UnmodifiableListView<VehicleData>(_fleetProvider?.vehicles ?? _vehicles);
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+  bool get usesApi => _apiClient != null;
   String get searchQuery => _searchQuery;
   String get selectedStatus => _selectedStatus;
   int get nextMaintenanceId => _records.isEmpty
@@ -33,6 +55,33 @@ class MaintenanceProvider extends ChangeNotifier {
                 .map((record) => record.maintenanceId)
                 .reduce((a, b) => a > b ? a : b) +
             1;
+
+  Future<void> refresh() async {
+    final apiClient = _apiClient;
+    if (apiClient == null) return;
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final records = await apiClient.getAll();
+      _records
+        ..clear()
+        ..addAll(records);
+    } catch (error) {
+      _errorMessage = error.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  void _onFleetChanged() => notifyListeners();
+
+  @override
+  void dispose() {
+    _fleetProvider?.removeListener(_onFleetChanged);
+    super.dispose();
+  }
 
   List<MaintenanceRecord> get visibleRecords {
     final query = _searchQuery.trim().toLowerCase();
@@ -64,6 +113,13 @@ class MaintenanceProvider extends ChangeNotifier {
   };
 
   VehicleData? vehicleFor(int vehicleId) {
+    final fleetVehicle = _fleetProvider == null
+        ? null
+        : vehicles
+              .where((vehicle) => vehicle.vehicleId == vehicleId)
+              .firstOrNull;
+    if (fleetVehicle != null) return fleetVehicle;
+    if (_fleetProvider != null) return null;
     final vehicleRows = mockDatabase['Vehicle'] ?? const [];
     final row = vehicleRows.cast<Map<String, Object?>>().firstWhere(
       (record) => record['vehicleId'] == vehicleId,
@@ -82,6 +138,7 @@ class MaintenanceProvider extends ChangeNotifier {
   }
 
   int? vehicleIdFor(VehicleData vehicle) {
+    if (_fleetProvider != null) return vehicle.vehicleId;
     final vehicleRows = mockDatabase['Vehicle'] ?? const [];
     for (final row in vehicleRows.cast<Map<String, Object?>>()) {
       if (row['plateNo'] == vehicle.plateNumber) {
@@ -144,6 +201,112 @@ class MaintenanceProvider extends ChangeNotifier {
     _records.add(record);
     notifyListeners();
     return true;
+  }
+
+  /// Persists a form submission remotely when an API client is configured,
+  /// while retaining the existing local mock-data behavior for tests/demos.
+  Future<MaintenanceRecord?> saveMaintenance(MaintenanceRecord record) async {
+    if (_apiClient == null) {
+      final exists = _records.any(
+        (item) => item.maintenanceId == record.maintenanceId,
+      );
+      final saved = exists ? updateMaintenance(record) : addMaintenance(record);
+      return saved ? record : null;
+    }
+    try {
+      final serviceStatus = statusFor(record);
+      final existing = _records.any(
+        (item) => item.maintenanceId == record.maintenanceId,
+      );
+      final persisted = existing
+          ? await _apiClient.update(record, serviceStatus: serviceStatus)
+          : await _apiClient.create(record, serviceStatus: serviceStatus);
+      _upsert(persisted);
+      _errorMessage = null;
+      notifyListeners();
+      return persisted;
+    } catch (error) {
+      _errorMessage = error.toString();
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<bool> markAsDoneRemote(
+    int maintenanceId, {
+    DateTime? completedDate,
+  }) async {
+    final record = _find(maintenanceId);
+    if (record == null || !canMarkAsDone(record)) return false;
+    if (_apiClient == null) {
+      return markAsDone(maintenanceId, completedDate: completedDate);
+    }
+    final completed = _dateOnly(completedDate ?? DateTime.now());
+    return _persistRemote(
+      record.copyWith(
+        status: MaintenanceRecordStatus.completed,
+        completedDate: completed,
+      ),
+    );
+  }
+
+  Future<bool> reopenMaintenanceRemote(int maintenanceId) async {
+    final record = _find(maintenanceId);
+    if (record == null || record.status != MaintenanceRecordStatus.completed) {
+      return false;
+    }
+    if (_apiClient == null) return reopenMaintenance(maintenanceId);
+    return _persistRemote(
+      record.copyWith(
+        status: MaintenanceRecordStatus.scheduled,
+        clearCompletedDate: true,
+      ),
+    );
+  }
+
+  Future<bool> removeMaintenanceRemote(int maintenanceId) async {
+    if (_apiClient == null) return removeMaintenance(maintenanceId);
+    try {
+      await _apiClient.delete(maintenanceId);
+      removeMaintenance(maintenanceId);
+      _errorMessage = null;
+      return true;
+    } catch (error) {
+      _errorMessage = error.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> _persistRemote(MaintenanceRecord record) async {
+    try {
+      final persisted = await _apiClient!.update(
+        record,
+        serviceStatus: statusFor(record),
+      );
+      _upsert(persisted);
+      _errorMessage = null;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      _errorMessage = error.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  MaintenanceRecord? _find(int id) =>
+      _records.where((record) => record.maintenanceId == id).firstOrNull;
+
+  void _upsert(MaintenanceRecord record) {
+    final index = _records.indexWhere(
+      (item) => item.maintenanceId == record.maintenanceId,
+    );
+    if (index == -1) {
+      _records.add(record);
+    } else {
+      _records[index] = record;
+    }
   }
 
   bool updateMaintenance(MaintenanceRecord record) {

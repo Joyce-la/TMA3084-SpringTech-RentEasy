@@ -11,9 +11,14 @@ import 'payments_screen_components.dart';
 import 'refund_deposit_screen.dart';
 
 class DepositScreen extends StatefulWidget {
-  const DepositScreen({super.key, this.onInvoiceSelected});
+  const DepositScreen({
+    super.key,
+    this.onInvoiceSelected,
+    this.initialInvoiceNumber,
+  });
 
   final VoidCallback? onInvoiceSelected;
+  final String? initialInvoiceNumber;
 
   @override
   State<DepositScreen> createState() => _DepositScreenState();
@@ -36,6 +41,9 @@ class _DepositScreenState extends State<DepositScreen> {
     _depositScrollController.addListener(_updateDepositFade);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (widget.initialInvoiceNumber != null && mounted) {
+        context.read<DepositProvider>().setSelectedStatus(null);
+      }
       _updateFade();
       _updateDepositFade();
     });
@@ -87,7 +95,13 @@ class _DepositScreenState extends State<DepositScreen> {
   @override
   Widget build(BuildContext context) {
     final depositProvider = context.watch<DepositProvider>();
-    final visibleDeposits = depositProvider.visibleDeposits;
+    final visibleDeposits = depositProvider.visibleDeposits
+        .where(
+          (deposit) =>
+              widget.initialInvoiceNumber == null ||
+              deposit.invoiceNumber == widget.initialInvoiceNumber,
+        )
+        .toList();
 
     return Scaffold(
       backgroundColor: RentEasyTheme.canvas,
@@ -179,79 +193,104 @@ class _DepositScreenState extends State<DepositScreen> {
 
             const SizedBox(height: 16),
 
-            // Deposit list
-            Expanded(
-              child: ShaderMask(
-                shaderCallback: (rect) {
-                  final colors = <Color>[];
-                  final stops = <double>[];
-
-                  // Top fade: only after scrolling
-                  if (_showTopFade) {
-                    colors.add(Colors.transparent);
-                    stops.add(0.0);
-
-                    colors.add(Colors.black);
-                    stops.add(0.03);
-                  } else {
-                    colors.add(Colors.black);
-                    stops.add(0.0);
-                  }
-
-                  colors.add(Colors.black);
-                  stops.add(_showBottomFade ? 0.97 : 1.0);
-
-                  // Bottom fade: only when more content exists
-                  if (_showBottomFade) {
-                    colors.add(Colors.transparent);
-                    stops.add(1.0);
-                  }
-
-                  return LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: colors,
-                    stops: stops,
-                  ).createShader(rect);
-                },
-                blendMode: BlendMode.dstIn,
-                child: ScrollConfiguration(
-                  behavior: const MaterialScrollBehavior().copyWith(
-                    overscroll: false,
-                  ),
-                  child: ListView.separated(
-                    controller: _depositScrollController,
-                    physics: const ClampingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                    itemCount: visibleDeposits.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) {
-                      final deposit = visibleDeposits[index];
-
-                      return DepositCard(
-                        key: ValueKey(deposit.invoiceNumber),
-                        invoiceNumber: deposit.invoiceNumber,
-                        customerName: deposit.customerName,
-                        plateNumber: deposit.plateNumber,
-                        status: deposit.status,
-                        collectedAmount: deposit.collectedAmount,
-                        statusDetail: deposit.statusDetail,
-                        refundedAmount: deposit.refundedAmount,
-                        onPrimaryAction:
-                            deposit.status == DepositStatus.eligibleToRefund ||
-                                deposit.status == DepositStatus.checking
-                            ? () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) =>
-                                      RefundDepositScreen(deposit: deposit),
-                                ),
-                              )
-                            : null,
-                      );
-                    },
-                  ),
+            if (depositProvider.errorMessage != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Unable to load deposits: ${depositProvider.errorMessage}',
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: RentEasyTheme.error),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: depositProvider.refresh,
+                      child: const Text('Retry'),
+                    ),
+                  ],
                 ),
               ),
+
+            // Deposit list
+            Expanded(
+              child:
+                  depositProvider.isLoading && depositProvider.deposits.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : ShaderMask(
+                      shaderCallback: (rect) {
+                        final colors = <Color>[];
+                        final stops = <double>[];
+
+                        // Top fade: only after scrolling
+                        if (_showTopFade) {
+                          colors.add(Colors.transparent);
+                          stops.add(0.0);
+
+                          colors.add(Colors.black);
+                          stops.add(0.03);
+                        } else {
+                          colors.add(Colors.black);
+                          stops.add(0.0);
+                        }
+
+                        colors.add(Colors.black);
+                        stops.add(_showBottomFade ? 0.97 : 1.0);
+
+                        // Bottom fade: only when more content exists
+                        if (_showBottomFade) {
+                          colors.add(Colors.transparent);
+                          stops.add(1.0);
+                        }
+
+                        return LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: colors,
+                          stops: stops,
+                        ).createShader(rect);
+                      },
+                      blendMode: BlendMode.dstIn,
+                      child: ScrollConfiguration(
+                        behavior: const MaterialScrollBehavior().copyWith(
+                          overscroll: false,
+                        ),
+                        child: ListView.separated(
+                          controller: _depositScrollController,
+                          physics: const ClampingScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                          itemCount: visibleDeposits.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (context, index) {
+                            final deposit = visibleDeposits[index];
+
+                            return DepositCard(
+                              key: ValueKey(deposit.invoiceNumber),
+                              invoiceNumber: deposit.invoiceNumber,
+                              customerName: deposit.customerName,
+                              plateNumber: deposit.plateNumber,
+                              status: deposit.status,
+                              collectedAmount: deposit.collectedAmount,
+                              statusDetail: deposit.statusDetail,
+                              refundedAmount: deposit.refundedAmount,
+                              onPrimaryAction:
+                                  deposit.status ==
+                                          DepositStatus.eligibleToRefund ||
+                                      deposit.status == DepositStatus.checking
+                                  ? () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => RefundDepositScreen(
+                                          deposit: deposit,
+                                        ),
+                                      ),
+                                    )
+                                  : null,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
             ),
           ],
         ),

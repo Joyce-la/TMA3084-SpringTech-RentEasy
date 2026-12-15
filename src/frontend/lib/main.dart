@@ -7,7 +7,7 @@ import 'package:src/screens/rental/rentals_screen.dart';
 import 'package:src/screens/payments/deposit_screen.dart';
 import 'package:src/screens/payments/invoice_screen.dart';
 import 'package:src/screens/auth/login_screen.dart';
-import 'package:src/screens/reports/reports_screen.dart';
+import 'package:src/screens/reports/reports_module_screen.dart';
 
 import 'package:src/providers/assistant_provider.dart';
 import 'package:src/providers/fleet_provider.dart';
@@ -15,37 +15,89 @@ import 'package:src/providers/rental_provider.dart';
 import 'package:src/providers/deposit_provider.dart';
 import 'package:src/providers/invoice_provider.dart';
 import 'package:src/providers/maintenance_provider.dart';
+import 'package:src/providers/report_provider.dart';
+import 'package:src/services/api_client.dart';
+import 'package:src/services/assistant_api_client.dart';
 import 'package:src/services/fleet_api_client.dart';
+import 'package:src/services/maintenance_api_client.dart';
+import 'package:src/services/payments_api.dart';
 import 'package:src/theme/rent_easy_theme.dart';
 
 void main() {
-  runApp(const RentEasyApp(requireLogin: true, useFleetApi: true));
+  runApp(
+    const RentEasyApp(
+      requireLogin: true,
+      useFleetApi: true,
+      usePaymentsApi: true,
+    ),
+  );
 }
 
 class RentEasyApp extends StatelessWidget {
   final bool requireLogin;
   final bool useFleetApi;
+  final bool usePaymentsApi;
+  final ApiIdTokenProvider? apiIdTokenProvider;
 
   const RentEasyApp({
     super.key,
     this.requireLogin = false,
     this.useFleetApi = false,
+    this.usePaymentsApi = false,
+    this.apiIdTokenProvider,
   });
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AssistantProvider()),
+        Provider<ApiClient>(
+          create: (_) => ApiClient(idTokenProvider: apiIdTokenProvider),
+          dispose: (_, client) => client.close(),
+        ),
+        Provider<PaymentsApi>(
+          create: (context) =>
+              PaymentsApi(apiClient: context.read<ApiClient>()),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => AssistantProvider(
+            apiClient: useFleetApi
+                ? AssistantApiClient(idTokenProvider: apiIdTokenProvider)
+                : null,
+          ),
+        ),
         ChangeNotifierProvider(create: (_) => RentalProvider()),
         ChangeNotifierProvider(
           create: (_) => useFleetApi
               ? FleetProvider(apiClient: FleetApiClient(), loadFromApi: true)
               : FleetProvider(),
         ),
-        ChangeNotifierProvider(create: (_) => InvoiceProvider()),
-        ChangeNotifierProvider(create: (_) => DepositProvider()),
-        ChangeNotifierProvider(create: (_) => MaintenanceProvider()),
+        ChangeNotifierProvider(
+          create: (context) => InvoiceProvider(
+            api: usePaymentsApi ? context.read<PaymentsApi>() : null,
+            loadFromApi: usePaymentsApi,
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => DepositProvider(
+            api: usePaymentsApi ? context.read<PaymentsApi>() : null,
+            loadFromApi: usePaymentsApi,
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MaintenanceProvider(
+            apiClient: useFleetApi ? MaintenanceApiClient() : null,
+            fleetProvider: useFleetApi ? context.read<FleetProvider>() : null,
+            loadFromApi: useFleetApi,
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => ReportProvider(
+            fleetProvider: context.read<FleetProvider>(),
+            invoiceProvider: context.read<InvoiceProvider>(),
+            maintenanceProvider: context.read<MaintenanceProvider>(),
+          ),
+        ),
       ],
       child: MaterialApp(
         title: 'RentEasy',
@@ -139,7 +191,7 @@ class _BottomNavState extends State<BottomNav> {
     }
 
     if (_selectedIndex == 4) {
-      return const ReportsScreen();
+      return const ReportsModuleScreen();
     }
 
     const message = 'The Rentals screen is coming soon.';
