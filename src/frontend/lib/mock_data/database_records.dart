@@ -365,7 +365,7 @@ const mockDatabase = <String, List<Map<String, Object?>>>{
     {
       'invoiceId': 501,
       'rentalId': 301,
-      'invoiceNo': 'INV-20261110-001',
+      'invoiceNo': 'INV-2026-000001',
       'issueDate': '2026-11-10T09:00:00Z',
       'rentalTotal': 790.0,
       'depositAmount': 100.0,
@@ -376,7 +376,7 @@ const mockDatabase = <String, List<Map<String, Object?>>>{
     {
       'invoiceId': 502,
       'rentalId': 302,
-      'invoiceNo': 'INV-20261109-003',
+      'invoiceNo': 'INV-2026-000002',
       'issueDate': '2026-11-09T09:00:00Z',
       'rentalTotal': 400.0,
       'depositAmount': 100.0,
@@ -387,7 +387,7 @@ const mockDatabase = <String, List<Map<String, Object?>>>{
     {
       'invoiceId': 503,
       'rentalId': 303,
-      'invoiceNo': 'INV-20261105-001',
+      'invoiceNo': 'INV-2026-000003',
       'issueDate': '2026-11-05T09:00:00Z',
       'rentalTotal': 400.0,
       'depositAmount': 100.0,
@@ -398,7 +398,7 @@ const mockDatabase = <String, List<Map<String, Object?>>>{
     {
       'invoiceId': 504,
       'rentalId': 304,
-      'invoiceNo': 'INV-20261101-002',
+      'invoiceNo': 'INV-2026-000004',
       'issueDate': '2026-11-01T09:00:00Z',
       'rentalTotal': 400.0,
       'depositAmount': 100.0,
@@ -409,7 +409,7 @@ const mockDatabase = <String, List<Map<String, Object?>>>{
     {
       'invoiceId': 505,
       'rentalId': 305,
-      'invoiceNo': 'INV-20261028-001',
+      'invoiceNo': 'INV-2026-000005',
       'issueDate': '2026-10-28T09:00:00Z',
       'rentalTotal': 400.0,
       'depositAmount': 100.0,

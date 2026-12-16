@@ -182,7 +182,6 @@ void main() {
     when(() => request.json()).thenAnswer(
       (_) async => {
         'rental_id': 3,
-        'invoice_no': 'INV-3',
       },
     );
     when(() => service.createInvoice(any())).thenAnswer((_) async => 9);
@@ -270,7 +269,7 @@ void main() {
     expect((await controller.invoice(context, '6')).statusCode, HttpStatus.ok);
 
     when(() => request.method).thenReturn(HttpMethod.put);
-    when(() => request.json()).thenAnswer((_) async => {'invoice_no': 'INV-6'});
+    when(() => request.json()).thenAnswer((_) async => {'rental_id': 7});
     when(() => service.updateInvoice(6, any())).thenAnswer((_) async {});
     expect((await controller.invoice(context, '6')).statusCode, HttpStatus.ok);
 
