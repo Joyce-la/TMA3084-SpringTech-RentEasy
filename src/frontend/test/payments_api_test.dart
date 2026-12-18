@@ -7,6 +7,23 @@ import 'package:src/services/api_client.dart';
 import 'package:src/services/payments_api.dart';
 
 void main() {
+  test('posts only the rental id and returns the backend invoice', () async {
+    final api = _paymentsApi((request) async {
+      expect(request.method, 'POST');
+      expect(request.url.path, '/payments/invoices');
+      expect(jsonDecode(request.body), {'rental_id': 3});
+      return _ok({
+        'invoice_id': 8,
+        'invoice_no': 'INV-2026-000001',
+      }, statusCode: 201);
+    });
+
+    final invoice = await api.createInvoice(rentalId: 3);
+
+    expect(invoice['invoice_id'], 8);
+    expect(invoice['invoice_no'], 'INV-2026-000001');
+  });
+
   test(
     'loads invoices with linked payment history and backend statuses',
     () async {

@@ -4,20 +4,23 @@ import 'package:test/test.dart';
 void main() {
   group('InvoiceRequest', () {
     test(
-      'requires a rental and invoice number; totals are server calculated',
+      'requires a rental; the server generates invoice numbers and totals',
       () {
         expect(
-          InvoiceRequest.tryParse({
-            'rental_id': 4,
-            'invoice_no': 'INV-4',
-          })?.values['rental_id'],
-          4,
+          InvoiceRequest.tryParse({'rental_id': 4})?.values,
+          {'rental_id': 4},
         );
         expect(InvoiceRequest.tryParse({'invoice_no': 'INV-4'}), isNull);
         expect(
           InvoiceRequest.tryParse({
             'rental_id': 4,
             'invoice_no': 'INV-4',
+          }),
+          isNull,
+        );
+        expect(
+          InvoiceRequest.tryParse({
+            'rental_id': 4,
             'rental_total': 100,
           }),
           isNull,
@@ -25,21 +28,20 @@ void main() {
       },
     );
 
-    test(
-      'allows updating invoice number without accepting client totals',
-      () {
-        final request = InvoiceRequest.tryParse(
-          {'invoice_no': 'INV-5'},
-          update: true,
-        );
-        expect(request?.values['invoice_no'], 'INV-5');
-        expect(request?.values['rental_id'], isNull);
-        expect(
-          InvoiceRequest.tryParse({'total_amount': 200}, update: true),
-          isNull,
-        );
-      },
-    );
+    test('does not allow clients to update invoice numbers or totals', () {
+      expect(
+        InvoiceRequest.tryParse({'invoice_no': 'INV-5'}, update: true),
+        isNull,
+      );
+      expect(
+        InvoiceRequest.tryParse({'rental_id': 5}, update: true)?.values,
+        {'rental_id': 5},
+      );
+      expect(
+        InvoiceRequest.tryParse({'total_amount': 200}, update: true),
+        isNull,
+      );
+    });
   });
 
   group('PaymentRequest', () {

@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../mock_data/invoices.dart';
 import '../../models/deposit.dart';
 import '../../providers/deposit_provider.dart';
+import '../../services/invoice_pdf_export_service.dart';
 import '../../theme/rent_easy_theme.dart';
 import '../../theme/rent_easy_typography.dart';
 import '../../widgets/action_button_bar.dart';
@@ -14,6 +17,12 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
   const InvoicePdfPreviewScreen({super.key, required this.invoice});
 
   final InvoiceData invoice;
+  static const _pdfExportService = InvoicePdfExportService();
+
+  void _showMessage(BuildContext context, String action) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('$action is not available yet.')));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +31,9 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
         .deposits
         .where((item) => item.invoiceNumber == invoice.invoiceNumber)
         .firstOrNull;
+    final depositSummary = deposit == null
+        ? 'Deposit status unavailable.'
+        : '${deposit.status.label} · ${deposit.statusDetail}';
     return Scaffold(
       backgroundColor: RentEasyTheme.canvas,
       body: SafeArea(
@@ -84,9 +96,7 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
                       constraints: const BoxConstraints(maxWidth: 480),
                       child: _InvoiceDocument(
                         invoice: invoice,
-                        depositSummary: deposit == null
-                            ? 'Deposit status unavailable.'
-                            : '${deposit.status.label} · ${deposit.statusDetail}',
+                        depositSummary: depositSummary,
                       ),
                     ),
                   ),
@@ -100,8 +110,10 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
               gap: 10,
               secondaryLabel: 'Print',
               primaryLabel: 'Share',
-              onSecondaryPressed: () => _showMessage(context, 'Print'),
-              onPrimaryPressed: () => _showMessage(context, 'Share'),
+              onSecondaryPressed: () =>
+                  _printInvoice(context, invoice, depositSummary),
+              onPrimaryPressed: () =>
+                  _shareInvoice(context, invoice, depositSummary),
               primaryIcon: const Icon(Icons.ios_share, size: 18),
             ),
           ],
@@ -110,9 +122,53 @@ class InvoicePdfPreviewScreen extends StatelessWidget {
     );
   }
 
-  void _showMessage(BuildContext context, String action) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('$action is not available yet.')));
+  Future<void> _shareInvoice(
+    BuildContext context,
+    InvoiceData invoice,
+    String depositSummary,
+  ) async {
+    final fileName = '${invoice.invoiceNumber}.pdf';
+    try {
+      final bytes = await _pdfExportService.build(
+        invoice,
+        depositSummary: depositSummary,
+      );
+      await SharePlus.instance.share(
+        ShareParams(
+          title: 'Invoice ${invoice.invoiceNumber}',
+          files: [
+            XFile.fromData(bytes, mimeType: 'application/pdf', name: fileName),
+          ],
+          fileNameOverrides: [fileName],
+          downloadFallbackEnabled: true,
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to share invoice PDF: $error')),
+      );
+    }
+  }
+
+  Future<void> _printInvoice(
+    BuildContext context,
+    InvoiceData invoice,
+    String depositSummary,
+  ) async {
+    final fileName = '${invoice.invoiceNumber}.pdf';
+    try {
+      final bytes = await _pdfExportService.build(
+        invoice,
+        depositSummary: depositSummary,
+      );
+      await Printing.layoutPdf(name: fileName, onLayout: (_) async => bytes);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to print invoice PDF: $error')),
+      );
+    }
   }
 }
 

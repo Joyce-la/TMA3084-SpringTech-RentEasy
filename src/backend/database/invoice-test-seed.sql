@@ -109,7 +109,29 @@ UPDATE deposits SET checking_start_datetime = NULL, refund_due_datetime = NULL,
 WHERE deposit_id = @seed_deposit_id;
 
 -- Reuse this seed rental's invoice number on reruns; otherwise use the next
--- available daily invoice sequence, e.g. INV-20261210-001.
+-- available yearly invoice sequence, e.g. INV-2026-000001.
+SET @seed_invoice_year = YEAR(
+  CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '+08:00')
+);
+SET @seed_invoice_next_number = GREATEST(
+  COALESCE(
+    (
+      SELECT last_number FROM invoice_number_sequences
+      WHERE invoice_year = @seed_invoice_year
+    ),
+    0
+  ),
+  COALESCE(
+    (
+      SELECT MAX(CAST(SUBSTRING(invoice_no, 10) AS UNSIGNED))
+      FROM invoices
+      WHERE invoice_no REGEXP CONCAT(
+        '^INV-', @seed_invoice_year, '-[0-9]+$'
+      )
+    ),
+    0
+  )
+) + 1;
 SET @seed_invoice_no = COALESCE(
   (
     SELECT invoice_no FROM invoices
@@ -117,16 +139,13 @@ SET @seed_invoice_no = COALESCE(
     ORDER BY invoice_id LIMIT 1
   ),
   CONCAT(
-    'INV-', DATE_FORMAT(CURRENT_DATE(), '%Y%m%d'), '-',
+    'INV-', @seed_invoice_year, '-',
     LPAD(
-      (
-        SELECT COALESCE(MAX(CAST(SUBSTRING(invoice_no, 14) AS UNSIGNED)), 0) + 1
-        FROM invoices
-        WHERE invoice_no REGEXP CONCAT(
-          '^INV-', DATE_FORMAT(CURRENT_DATE(), '%Y%m%d'), '-[0-9]+$'
-        )
+      @seed_invoice_next_number,
+      GREATEST(
+        6,
+        CHAR_LENGTH(CAST(@seed_invoice_next_number AS CHAR))
       ),
-      3,
       '0'
     )
   )
@@ -146,6 +165,14 @@ VALUES (
 )
 ON DUPLICATE KEY UPDATE invoice_id = LAST_INSERT_ID(invoice_id);
 SET @seed_invoice_id = LAST_INSERT_ID();
+
+INSERT INTO invoice_number_sequences (invoice_year, last_number)
+SELECT @seed_invoice_year, CAST(SUBSTRING(@seed_invoice_no, 10) AS UNSIGNED)
+ WHERE @seed_invoice_no REGEXP CONCAT(
+   '^INV-', @seed_invoice_year, '-[0-9]+$'
+ )
+ON DUPLICATE KEY UPDATE
+  last_number = GREATEST(last_number, VALUES(last_number));
 
 INSERT INTO payment_transactions (receipt_number, total_amount, payment_method,
   reference_no, payment_date_time, notes)
