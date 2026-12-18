@@ -232,7 +232,14 @@ class VehicleDetailsScreen extends StatelessWidget {
   }
 
   Widget _buildMaintenance(VehicleData current) {
-    final records = current.maintenanceRecords;
+    final records = [...current.maintenanceRecords]
+      ..sort((a, b) {
+        final dateA = _parseMaintenanceDate(a.startDate);
+        final dateB = _parseMaintenanceDate(b.startDate);
+        if (dateA == null) return dateB == null ? 0 : 1;
+        if (dateB == null) return -1;
+        return dateB.compareTo(dateA);
+      });
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -417,6 +424,35 @@ class VehicleDetailsScreen extends StatelessWidget {
     final today = DateTime(now.year, now.month, now.day);
     final target = DateTime(date.year, date.month, date.day);
     return target.difference(today).inDays;
+  }
+
+  static DateTime? _parseMaintenanceDate(String value) {
+    final match = RegExp(r'^(\d{1,2}) ([A-Za-z]{3}) (\d{4})$')
+        .firstMatch(value);
+    if (match == null) return null;
+
+    const months = {
+      'jan': 1,
+      'feb': 2,
+      'mar': 3,
+      'apr': 4,
+      'may': 5,
+      'jun': 6,
+      'jul': 7,
+      'aug': 8,
+      'sep': 9,
+      'oct': 10,
+      'nov': 11,
+      'dec': 12,
+    };
+    final month = months[match.group(2)!.toLowerCase()];
+    if (month == null) return null;
+
+    return DateTime(
+      int.parse(match.group(3)!),
+      month,
+      int.parse(match.group(1)!),
+    );
   }
 
   static (String, String) _splitName(String name) {

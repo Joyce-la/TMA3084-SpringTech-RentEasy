@@ -10,7 +10,10 @@ import 'package:src/screens/fleet/add_vehicle_screen.dart';
 import 'package:src/screens/fleet/edit_vehicle_screen.dart';
 import 'package:src/widgets/vehicle_card.dart';
 
-VehicleData _testVehicle({String plate = 'TEST 1'}) => VehicleData(
+VehicleData _testVehicle({
+  String plate = 'TEST 1',
+  List<MaintenanceData> maintenanceRecords = const [],
+}) => VehicleData(
   plateNumber: plate,
   name: 'Test Car',
   type: 'Sedan',
@@ -19,8 +22,19 @@ VehicleData _testVehicle({String plate = 'TEST 1'}) => VehicleData(
   insuranceCompany: '',
   insuranceExpiry: DateTime(2030, 1, 1),
   roadTaxExpiry: DateTime(2030, 1, 1),
-  maintenanceRecords: const [],
+  maintenanceRecords: maintenanceRecords,
 );
+
+MaintenanceData _testMaintenance(String service, String date) =>
+    MaintenanceData(
+      serviceType: service,
+      startDate: date,
+      endDate: null,
+      cost: 100,
+      description: service,
+      workshop: 'Test Workshop',
+      status: MaintenanceStatus.completed,
+    );
 
 void main() {
   test('Vehicle mock conversion produces complete UI data', () {
@@ -234,9 +248,10 @@ void main() {
   });
 
   testWidgets('Add form rejects an existing plate number', (tester) async {
+    final provider = FleetProvider(initialVehicles: [_testVehicle()]);
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => FleetProvider(initialVehicles: [_testVehicle()]),
+        create: (_) => provider,
         child: const MaterialApp(home: AddVehicleScreen()),
       ),
     );
@@ -246,6 +261,108 @@ void main() {
     await tester.pump();
 
     expect(find.text('Plate already exists'), findsOneWidget);
+    expect(provider.vehicles, hasLength(1));
+  });
+
+  testWidgets('Adding a valid vehicle saves it and shows it in Fleet', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const RentEasyApp());
+    await tester.tap(find.text('Fleet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'TC013 1');
+    await tester.enterText(fields.at(1), 'Test Make');
+    await tester.enterText(fields.at(2), 'Test Model');
+    await tester.enterText(fields.at(3), 'POL-TC013');
+
+    for (final index in [4, 5]) {
+      await tester.ensureVisible(fields.at(index));
+      await tester.tap(fields.at(index));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AddVehicleScreen), findsNothing);
+    expect(find.byType(FleetScreen), findsOneWidget);
+    final provider = tester
+        .element(find.byType(FleetScreen))
+        .read<FleetProvider>();
+    expect(
+      provider.vehicles.any((vehicle) => vehicle.plateNumber == 'TC013 1'),
+      isTrue,
+    );
+    await tester.enterText(find.byType(TextField), 'TC013 1');
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(VehicleCard),
+        matching: find.text('TC013 1'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Vehicle details show information and service records', (
+    tester,
+  ) async {
+    final vehicle = _testVehicle(
+      maintenanceRecords: [_testMaintenance('Brake inspection', '12 Dec 2026')],
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => FleetProvider(initialVehicles: [vehicle]),
+        child: MaterialApp(home: VehicleDetailsScreen(vehicle: vehicle)),
+      ),
+    );
+
+    expect(find.text('TEST 1'), findsNWidgets(2));
+    expect(find.text('Vehicle Info'), findsOneWidget);
+    expect(find.text('Brake inspection'), findsOneWidget);
+    expect(find.text('12 Dec 2026 · Test Workshop'), findsOneWidget);
+  });
+
+  testWidgets('Vehicle details show the empty service-record message', (
+    tester,
+  ) async {
+    final vehicle = _testVehicle();
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => FleetProvider(initialVehicles: [vehicle]),
+        child: MaterialApp(home: VehicleDetailsScreen(vehicle: vehicle)),
+      ),
+    );
+
+    expect(find.text('No service records yet.'), findsOneWidget);
+  });
+
+  testWidgets('Vehicle service records are shown newest first', (tester) async {
+    final vehicle = _testVehicle(
+      maintenanceRecords: [
+        _testMaintenance('Older service', '2 Jan 2025'),
+        _testMaintenance('Newer service', '12 Dec 2026'),
+      ],
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => FleetProvider(initialVehicles: [vehicle]),
+        child: MaterialApp(home: VehicleDetailsScreen(vehicle: vehicle)),
+      ),
+    );
+
+    expect(find.text('Newer service'), findsOneWidget);
+    expect(find.text('Older service'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Newer service')).dy,
+      lessThan(tester.getTopLeft(find.text('Older service')).dy),
+    );
   });
 
   testWidgets('Vehicle card opens its details screen', (tester) async {
@@ -287,6 +404,10 @@ void main() {
     expect(edited.name.endsWith('Edited Model'), isTrue);
     expect(find.byType(VehicleDetailsScreen), findsOneWidget);
     expect(find.text('Edited Model'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Edited Model ·'), findsOneWidget);
   });
 
   testWidgets('Edit form keeps the plate number read-only', (tester) async {
