@@ -3,6 +3,7 @@ import 'package:src/models/vehicle.dart';
 import 'package:src/screens/maintenance/maintenance_page_header.dart';
 import 'package:src/screens/rental/create_rental_screen.dart';
 import 'package:src/widgets/available_car_tile.dart';
+import 'package:src/theme/rent_easy_theme.dart';
 
 /// Method 1 of creating a rental: after picking a date range on the
 /// calendar, the user chooses one of the free cars here, which opens
@@ -45,7 +46,7 @@ class AvailableCarScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: RentEasyTheme.surface,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:src/theme/rent_easy_theme.dart';
 
 /// "File Uploaded:" row with a pill chip showing the attached file name,
 /// or an upload prompt when nothing is attached yet.
@@ -21,9 +22,10 @@ class RentalFileUploadChip extends StatelessWidget {
 
     return Row(
       children: [
-        const Text(
+        Text(
           'File Uploaded:',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: RentEasyTheme.ink),
         ),
         const SizedBox(width: 8),
         Flexible(
@@ -33,7 +35,7 @@ class RentalFileUploadChip extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: const Color(0xFFDDDDE2),
+                color: RentEasyTheme.fieldFill,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Row(
@@ -42,7 +44,7 @@ class RentalFileUploadChip extends StatelessWidget {
                   Icon(
                     hasFile ? Icons.folder : Icons.upload_file,
                     size: 16,
-                    color: Colors.black87,
+                    color: RentEasyTheme.neutralInk,
                   ),
                   const SizedBox(width: 6),
                   Flexible(
@@ -50,10 +52,8 @@ class RentalFileUploadChip extends StatelessWidget {
                       hasFile ? name : 'Upload file',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.black54,
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium
+                          ?.copyWith(color: RentEasyTheme.muted),
                     ),
                   ),
                   if (hasFile && onRemove != null) ...[
@@ -63,7 +63,7 @@ class RentalFileUploadChip extends StatelessWidget {
                       child: const Icon(
                         Icons.close,
                         size: 14,
-                        color: Colors.black54,
+                        color: RentEasyTheme.muted,
                       ),
                     ),
                   ],

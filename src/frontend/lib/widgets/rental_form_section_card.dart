@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:src/theme/rent_easy_theme.dart';
 
 /// The light-tinted rounded card wrapper used for Customer Info,
 /// Vehicle & Schedule, and Add Driver.
@@ -10,7 +11,7 @@ class RentalFormSectionCard extends StatelessWidget {
     required this.children,
   });
 
-  static const Color tint = Color(0xFFF1F1F5);
+  static const Color tint = RentEasyTheme.canvas;
 
   final String title;
   final List<Widget> children;
@@ -29,7 +30,8 @@ class RentalFormSectionCard extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(color: RentEasyTheme.ink),
           ),
           const SizedBox(height: 10),
           ...children,

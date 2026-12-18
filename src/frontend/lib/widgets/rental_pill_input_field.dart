@@ -1,13 +1,14 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:src/theme/rent_easy_theme.dart';
 
 // Pill-shaped labelled inputs for the rental form, supporting text
 // controllers, numeric/currency inputs, or a dropdown option
 // (Select Vehicle *).
 
-const Color _pillFill = Color(0xFFDDDDE2);
-const Color _focusColor = Color(0xFF071957);
-const Color _errorColor = Color(0xFFB3261E);
+const Color _pillFill = RentEasyTheme.fieldFill;
+const Color _focusColor = RentEasyTheme.primary;
+const Color _errorColor = RentEasyTheme.error;
 
 OutlineInputBorder _pillBorder([BorderSide side = BorderSide.none]) =>
     OutlineInputBorder(
@@ -50,7 +51,8 @@ class _PillLabel extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: RentEasyTheme.ink),
         ),
         const SizedBox(height: 6),
         child,
@@ -115,7 +117,8 @@ class RentalPillInputField extends StatelessWidget {
         onTap: onTap,
         onChanged: onChanged,
         autovalidateMode: AutovalidateMode.onUserInteraction,
-        style: const TextStyle(fontSize: 13),
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(color: RentEasyTheme.ink),
         decoration: _pillDecoration(hintText: hintText, suffixIcon: suffixIcon),
       ),
     );
@@ -152,7 +155,8 @@ class RentalPillDropdownField<T> extends StatelessWidget {
         validator: validator,
         isExpanded: true,
         borderRadius: BorderRadius.circular(14),
-        style: const TextStyle(fontSize: 13, color: Colors.black87),
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(color: RentEasyTheme.ink),
         icon: const Icon(Icons.keyboard_arrow_down, size: 20),
         decoration: _pillDecoration(hintText: hintText),
       ),

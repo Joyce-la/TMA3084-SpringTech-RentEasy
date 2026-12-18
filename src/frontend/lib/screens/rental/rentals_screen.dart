@@ -9,6 +9,7 @@ import 'package:src/widgets/rental_card.dart';
 import 'package:src/widgets/status_filter_chip.dart';
 import 'package:src/screens/rental/available_car_screen.dart';
 import 'package:src/screens/rental/create_rental_screen.dart';
+import 'package:src/theme/rent_easy_theme.dart';
 
 class RentalScreen extends StatefulWidget {
   const RentalScreen({super.key});
@@ -18,8 +19,7 @@ class RentalScreen extends StatefulWidget {
 }
 
 class _RentalScreenState extends State<RentalScreen> {
-  static const Color _navy = Color(0xFF071957);
-  static const Color _cardTint = Color(0xFFF3F4F8);
+  static const Color _cardTint = RentEasyTheme.canvas;
 
   final TextEditingController _searchController = TextEditingController();
 
@@ -75,15 +75,33 @@ class _RentalScreenState extends State<RentalScreen> {
   /// First tap picks the start date, second tap picks the end date. Once
   /// the range is complete, open the Available Car screen, or show a
   /// "no vehicles" message when nothing is free (FR-07 / BR-03).
-  void _onDateTapped(BuildContext context, DateTime date) {
+  Future<void> _onDateTapped(BuildContext context, DateTime date) async {
     final rentalProvider = context.read<RentalProvider>();
     final rangeComplete = rentalProvider.selectRangeDate(date);
     if (!rangeComplete) return;
 
     final start = rentalProvider.rangeStart!;
     final end = rentalProvider.rangeEnd!;
+
+    // The fleet list starts loading the first time any screen asks for it,
+    // so if Rentals is opened before Fleet it can still be empty here.
+    // Wait for it instead of wrongly showing "No vehicles available".
+    final fleet = context.read<FleetProvider>();
+    if (fleet.isLoading || fleet.vehicles.isEmpty) {
+      await fleet.refresh();
+      if (!context.mounted) return;
+    }
+    if (fleet.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not load vehicles. Please try again.'),
+        ),
+      );
+      return;
+    }
+
     final availableVehicles = rentalProvider.availableVehiclesForRange(
-      context.read<FleetProvider>().vehicles,
+      fleet.vehicles,
     );
 
     if (availableVehicles.isEmpty) {
@@ -114,7 +132,7 @@ class _RentalScreenState extends State<RentalScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
+        backgroundColor: RentEasyTheme.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
@@ -124,10 +142,8 @@ class _RentalScreenState extends State<RentalScreen> {
               Text(
                 'No vehicles available on ($dates)',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: Theme.of(ctx).textTheme.titleSmall
+                    ?.copyWith(color: RentEasyTheme.ink),
               ),
               const SizedBox(height: 14),
               SizedBox(
@@ -136,14 +152,12 @@ class _RentalScreenState extends State<RentalScreen> {
                 child: FilledButton(
                   onPressed: () => Navigator.pop(ctx),
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFDDDDE2),
-                    foregroundColor: Colors.black,
+                    backgroundColor: RentEasyTheme.neutralContainer,
+                    foregroundColor: RentEasyTheme.ink,
+                    minimumSize: Size.zero,
                     shape: const StadiumBorder(),
                   ),
-                  child: const Text(
-                    'Back',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
+                  child: const Text('Back'),
                 ),
               ),
             ],
@@ -245,7 +259,8 @@ class _RentalScreenState extends State<RentalScreen> {
           child: Text(
             'Rentals: ${_selectionLabel(provider)}',
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(color: RentEasyTheme.ink),
           ),
         ),
         if (provider.rangeEnd != null)
@@ -259,18 +274,16 @@ class _RentalScreenState extends State<RentalScreen> {
         ElevatedButton.icon(
           onPressed: () => _openCreateRental(context),
           style: ElevatedButton.styleFrom(
-            backgroundColor: _navy,
-            foregroundColor: Colors.white,
+            minimumSize: Size.zero,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
             ),
+            textStyle: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(fontWeight: FontWeight.w600),
           ),
           icon: const Icon(Icons.add, size: 16),
-          label: const Text(
-            'New Rental',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-          ),
+          label: const Text('New Rental'),
         ),
       ],
     );
@@ -344,17 +357,19 @@ class _RentalScreenState extends State<RentalScreen> {
           const Icon(
             Icons.event_available_outlined,
             size: 36,
-            color: Colors.grey,
+            color: RentEasyTheme.muted,
           ),
           const SizedBox(height: 8),
           Text(
             'No rentals found for $dateLabel.',
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(color: RentEasyTheme.ink),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Tap "+ New Rental" to create a booking.',
-            style: TextStyle(fontSize: 12, color: Colors.black54),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: RentEasyTheme.muted),
           ),
         ],
       ),

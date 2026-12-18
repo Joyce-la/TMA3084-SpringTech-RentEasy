@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:src/providers/rental_provider.dart';
+import 'package:src/theme/rent_easy_theme.dart';
 
 /// Month calendar for the Rentals screen. Supports picking a date range:
 /// first tap = start date, second tap = end date (FR-07).
@@ -13,7 +14,9 @@ class RentalCalendarCard extends StatelessWidget {
   final RentalProvider provider;
   final ValueChanged<DateTime> onDateTap;
 
-  static const Color _navy = Color(0xFF071957);
+  // Navy to match the Login button (login_screen.dart).
+  static const Color _background = Color(0xFF071957);
+  static const Color _onBackground = RentEasyTheme.onPrimary;
 
   static const List<String> _monthNames = [
     'January',
@@ -56,10 +59,13 @@ class RentalCalendarCard extends StatelessWidget {
     final firstWeekdayIndex =
         DateTime(focusedMonth.year, focusedMonth.month, 1).weekday - 1;
 
+    final text = Theme.of(context).textTheme;
+    final softOnBackground = _onBackground.withValues(alpha: 0.7);
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _navy,
+        color: _background,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -68,22 +74,18 @@ class RentalCalendarCard extends StatelessWidget {
             children: [
               Text(
                 '${_monthNames[focusedMonth.month - 1]} ${focusedMonth.year}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: text.headlineSmall?.copyWith(color: _onBackground),
               ),
               const Spacer(),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: () => provider.changeMonth(-1),
-                icon: const Icon(Icons.chevron_left, color: Colors.white70),
+                icon: Icon(Icons.chevron_left, color: softOnBackground),
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: () => provider.changeMonth(1),
-                icon: const Icon(Icons.chevron_right, color: Colors.white70),
+                icon: Icon(Icons.chevron_right, color: softOnBackground),
               ),
             ],
           ),
@@ -95,10 +97,8 @@ class RentalCalendarCard extends StatelessWidget {
                     child: Center(
                       child: Text(
                         d,
-                        style: const TextStyle(
-                          color: Colors.white60,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
+                        style: text.labelSmall?.copyWith(
+                          color: _onBackground.withValues(alpha: 0.6),
                         ),
                       ),
                     ),
@@ -143,11 +143,11 @@ class RentalCalendarCard extends StatelessWidget {
 
               final Color background;
               if (isEdge) {
-                background = Colors.white;
+                background = _onBackground;
               } else if (isInRange) {
-                background = Colors.white.withValues(alpha: 0.65);
+                background = _onBackground.withValues(alpha: 0.65);
               } else {
-                background = Colors.white.withValues(alpha: 0.08);
+                background = _onBackground.withValues(alpha: 0.1);
               }
 
               return InkWell(
@@ -163,11 +163,10 @@ class RentalCalendarCard extends StatelessWidget {
                     children: [
                       Text(
                         '$dayNumber',
-                        style: TextStyle(
-                          color: isHighlighted ? _navy : Colors.white,
-                          fontSize: 12,
+                        style: text.labelMedium?.copyWith(
+                          color: isHighlighted ? _background : _onBackground,
                           fontWeight: isHighlighted
-                              ? FontWeight.bold
+                              ? FontWeight.w700
                               : FontWeight.w500,
                         ),
                       ),
@@ -179,8 +178,8 @@ class RentalCalendarCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: isHighlighted
-                                ? _navy
-                                : Colors.lightBlueAccent,
+                                ? _background
+                                : RentEasyTheme.infoContainer,
                           ),
                         ),
                     ],
@@ -191,9 +190,9 @@ class RentalCalendarCard extends StatelessWidget {
           ),
           if (provider.isPickingEndDate) ...[
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Now tap the end date',
-              style: TextStyle(color: Colors.white70, fontSize: 11),
+              style: text.labelSmall?.copyWith(color: softOnBackground),
             ),
           ],
         ],

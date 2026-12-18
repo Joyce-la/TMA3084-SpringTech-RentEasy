@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:src/theme/rent_easy_theme.dart';
+import 'package:src/theme/rent_easy_typography.dart';
 
 /// The bottom summary showing Rental Period, Deposit Required, and
 /// Total Rental Fee.
@@ -20,14 +22,19 @@ class RentalSummaryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const labelStyle = TextStyle(fontSize: 12, color: Colors.black87);
-    const valueStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.bold);
+    final text = Theme.of(context).textTheme;
+    final labelStyle = text.labelMedium?.copyWith(
+      color: RentEasyTheme.neutralInk,
+    );
+    final valueStyle = text.labelMedium
+        ?.merge(RentEasyTypography.tabularNumbers)
+        .copyWith(color: RentEasyTheme.ink, fontWeight: FontWeight.w700);
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: const Color(0xFFE4E4E9),
+        color: RentEasyTheme.neutralContainer,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -67,17 +74,19 @@ class RentalSummaryChip extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              const Text(
+              Text(
                 'Total Rental Fee',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                style: text.labelMedium?.copyWith(
+                  color: RentEasyTheme.ink,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 2),
               Text(
                 'RM${totalFee.toStringAsFixed(2)}',
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: text.headlineLarge
+                    ?.merge(RentEasyTypography.heroAmount)
+                    .copyWith(fontSize: 20, color: RentEasyTheme.primary),
               ),
             ],
           ),

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:src/models/rental.dart';
+import 'package:src/theme/rent_easy_theme.dart';
+import 'package:src/theme/rent_easy_typography.dart';
 
 class RentalCard extends StatelessWidget {
   const RentalCard({
@@ -16,8 +18,6 @@ class RentalCard extends StatelessWidget {
   final String formattedTotal;
   final VoidCallback onTap;
   final VoidCallback onInvoiceTap;
-
-  static const Color _cardTint = Color(0xFFF3F4F8);
 
   String get _rentalStatusText {
     return switch (rental.status) {
@@ -37,16 +37,43 @@ class RentalCard extends StatelessWidget {
     };
   }
 
+  /// Payment chip colours (background, text) from the theme's status palette.
+  (Color, Color) get _paymentColors {
+    return switch (rental.paymentStatus) {
+      PaymentStatus.unpaid => (
+        RentEasyTheme.errorContainer,
+        RentEasyTheme.onErrorContainer,
+      ),
+      PaymentStatus.halfPay => (
+        RentEasyTheme.warningContainer,
+        RentEasyTheme.onWarningContainer,
+      ),
+      PaymentStatus.paidFull => (
+        RentEasyTheme.successContainer,
+        RentEasyTheme.onSuccessContainer,
+      ),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final (paymentBackground, paymentForeground) = _paymentColors;
+    final captionStyle = text.labelSmall?.copyWith(color: RentEasyTheme.muted);
+    final valueStyle = text.labelMedium?.copyWith(
+      color: RentEasyTheme.ink,
+      fontWeight: FontWeight.w600,
+    );
+
     return InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: _cardTint,
+          color: RentEasyTheme.surface,
           borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: RentEasyTheme.outline),
         ),
         child: Column(
           children: [
@@ -57,12 +84,12 @@ class RentalCard extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: RentEasyTheme.neutralContainer,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
                     Icons.directions_car_outlined,
-                    color: Colors.black54,
+                    color: RentEasyTheme.muted,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -72,17 +99,15 @@ class RentalCard extends StatelessWidget {
                     children: [
                       Text(
                         rental.rentalId,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.blue,
+                        style: text.labelSmall?.copyWith(
+                          color: RentEasyTheme.primary,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       Text(
                         rental.customerName,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
+                        style: text.titleSmall?.copyWith(
+                          color: RentEasyTheme.ink,
                         ),
                       ),
                     ],
@@ -91,41 +116,16 @@ class RentalCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        _rentalStatusText,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                    _StatusChip(
+                      label: _rentalStatusText,
+                      background: RentEasyTheme.neutralContainer,
+                      foreground: RentEasyTheme.neutralInk,
                     ),
                     const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.orange.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        _paymentStatusText,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.deepOrange,
-                        ),
-                      ),
+                    _StatusChip(
+                      label: _paymentStatusText,
+                      background: paymentBackground,
+                      foreground: paymentForeground,
                     ),
                   ],
                 ),
@@ -138,16 +138,10 @@ class RentalCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Vehicle',
-                        style: TextStyle(fontSize: 10, color: Colors.black54),
-                      ),
+                      Text('Vehicle', style: captionStyle),
                       Text(
                         '${rental.vehicleName} (${rental.plateNumber})',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: valueStyle,
                       ),
                     ],
                   ),
@@ -156,17 +150,8 @@ class RentalCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      const Text(
-                        'Duration',
-                        style: TextStyle(fontSize: 10, color: Colors.black54),
-                      ),
-                      Text(
-                        formattedDates,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      Text('Duration', style: captionStyle),
+                      Text(formattedDates, style: valueStyle),
                     ],
                   ),
                 ),
@@ -175,28 +160,26 @@ class RentalCard extends StatelessWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                const Text(
+                Text(
                   'Total Rental: ',
-                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                  style: text.labelMedium?.copyWith(color: RentEasyTheme.muted),
                 ),
                 Text(
                   formattedTotal,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.green,
-                  ),
+                  style: text.labelLarge
+                      ?.merge(RentEasyTypography.tabularNumbers)
+                      .copyWith(color: RentEasyTheme.onSuccessContainer),
                 ),
                 const Spacer(),
                 GestureDetector(
                   onTap: onInvoiceTap,
-                  child: const Text(
+                  child: Text(
                     'View Invoice',
-                    style: TextStyle(
-                      fontSize: 11,
+                    style: text.labelSmall?.copyWith(
+                      color: RentEasyTheme.primary,
                       fontWeight: FontWeight.w600,
-                      color: Colors.blue,
                       decoration: TextDecoration.underline,
+                      decorationColor: RentEasyTheme.primary,
                     ),
                   ),
                 ),
@@ -204,6 +187,34 @@ class RentalCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({
+    required this.label,
+    required this.background,
+    required this.foreground,
+  });
+
+  final String label;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: foreground),
       ),
     );
   }

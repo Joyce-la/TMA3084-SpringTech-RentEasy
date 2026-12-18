@@ -7,6 +7,7 @@ import 'package:src/widgets/rental_file_upload_chip.dart';
 import 'package:src/widgets/rental_form_section_card.dart';
 import 'package:src/widgets/rental_pill_input_field.dart';
 import 'package:src/widgets/rental_summary_chip.dart';
+import 'package:src/theme/rent_easy_theme.dart';
 
 /// Manual "Create New Rental" form (UI only, not connected to a provider yet).
 class CreateRentalScreen extends StatefulWidget {
@@ -27,7 +28,6 @@ class CreateRentalScreen extends StatefulWidget {
 }
 
 class _CreateRentalScreenState extends State<CreateRentalScreen> {
-  static const Color _navy = Color(0xFF071957);
   static const double _gap = 14;
 
   final _formKey = GlobalKey<FormState>();
@@ -300,8 +300,10 @@ class _CreateRentalScreenState extends State<CreateRentalScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<FleetProvider>();
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: RentEasyTheme.surface,
       body: SafeArea(
         child: Column(
           children: [
@@ -509,14 +511,11 @@ class _CreateRentalScreenState extends State<CreateRentalScreen> {
               child: FilledButton(
                 onPressed: () => Navigator.pop(context),
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFDDDDE2),
-                  foregroundColor: Colors.black,
+                  backgroundColor: RentEasyTheme.neutralContainer,
+                  foregroundColor: RentEasyTheme.ink,
                   shape: shape,
                 ),
-                child: const Text(
-                  'Cancel',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
+                child: const Text('Cancel'),
               ),
             ),
           ),
@@ -526,15 +525,8 @@ class _CreateRentalScreenState extends State<CreateRentalScreen> {
               height: 46,
               child: FilledButton(
                 onPressed: _onSave,
-                style: FilledButton.styleFrom(
-                  backgroundColor: _navy,
-                  foregroundColor: Colors.white,
-                  shape: shape,
-                ),
-                child: const Text(
-                  'Save',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
+                style: FilledButton.styleFrom(shape: shape),
+                child: const Text('Save'),
               ),
             ),
           ),
