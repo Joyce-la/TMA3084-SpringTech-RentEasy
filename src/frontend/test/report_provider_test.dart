@@ -2,15 +2,13 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:src/models/report_data.dart';
-import 'package:src/providers/fleet_provider.dart';
-import 'package:src/providers/invoice_provider.dart';
-import 'package:src/providers/maintenance_provider.dart';
+import 'package:src/models/vehicle.dart' show vehicleCategoryOptions;
 import 'package:src/providers/report_provider.dart';
 
+import 'report_data_fixtures.dart';
+
 ReportProvider _createProvider({DateTime? date}) => ReportProvider(
-  fleetProvider: FleetProvider(),
-  invoiceProvider: InvoiceProvider(),
-  maintenanceProvider: MaintenanceProvider(),
+  initialRecords: reportFixture(),
   initialDate: date ?? DateTime(2026, 11, 1),
 );
 
@@ -18,6 +16,126 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('ReportProvider', () {
+    test('uses Fleet vehicle categories even when some have no records', () {
+      final provider = ReportProvider(initialRecords: const {});
+      addTearDown(provider.dispose);
+
+      expect(provider.categories, vehicleCategoryOptions);
+    });
+
+    test('calculates dashboard totals from backend-shaped records', () {
+      final provider = ReportProvider(
+        initialDate: DateTime(2026, 11, 1),
+        initialRecords: {
+          'Vehicle': [
+            {
+              'vehicleId': 1,
+              'plateNo': 'ABC 123',
+              'model': 'City',
+              'category': 'Compact',
+            },
+          ],
+          'Rental': [
+            {
+              'rentalId': 1,
+              'vehicleId': 1,
+              'customerName': 'Test customer',
+              'pickupDateTime': '2026-11-01T09:00:00',
+              'returnDateTime': '2026-11-02T09:00:00',
+              'rentalTotal': '500.00',
+              'status': 'completed',
+            },
+          ],
+          'Invoice': [
+            {
+              'invoiceId': 1,
+              'rentalId': 1,
+              'invoiceNo': 'INV-1',
+              'rentalTotal': '500.00',
+              'depositAmount': '100.00',
+              'totalAmount': '600.00',
+              'paidAmount': '400.00',
+              'paymentStatus': 'partially_paid',
+              'issueDate': '2026-11-01T09:00:00',
+            },
+          ],
+          'Payment': [
+            {
+              'paymentId': 1,
+              'invoiceId': 1,
+              'depositId': null,
+              'paymentType': 'rental',
+              'paymentAmount': '400.00',
+              'paymentMethod': 'cash',
+              'paymentDateTime': '2026-11-01T12:00:00',
+              'receiptNumber': 'RCT-1',
+            },
+          ],
+          'Maintenance': [
+            {
+              'maintenanceId': 1,
+              'vehicleId': 1,
+              'serviceCategory': 'Repair',
+              'serviceType': 'Brake inspection',
+              'startDate': '2026-11-01T00:00:00',
+              'endDate': '2026-11-01T00:00:00',
+              'completedDate': '2026-11-01T00:00:00',
+              'serviceStatus': 'done',
+              'cost': '200.00',
+              'workshop': 'Test workshop',
+              'description': '',
+            },
+          ],
+        },
+      );
+      addTearDown(provider.dispose);
+
+      expect(provider.dashboard.summary.totalRentals, 1);
+      expect(provider.dashboard.summary.totalRevenue, 400);
+      expect(provider.dashboard.summary.outstandingPayments, 100);
+      expect(provider.dashboard.summary.maintenanceCost, 200);
+      final categoryChart = provider.dashboard.revenueByCategory;
+      final categoryValues = categoryChart.series.single.values;
+      expect(categoryChart.labels.length, provider.categories.length);
+      expect(categoryValues.first, 400);
+      expect(categoryValues.skip(1), everyElement(0));
+    });
+
+    test('resolves report relationships when MySQL IDs arrive as strings', () {
+      final records = reportFixture();
+      const idFields = {
+        'Vehicle': ['vehicleId'],
+        'Rental': ['rentalId', 'vehicleId'],
+        'Invoice': ['invoiceId', 'rentalId'],
+        'Payment': ['paymentId', 'invoiceId'],
+        'Maintenance': ['maintenanceId', 'vehicleId'],
+      };
+      for (final entry in idFields.entries) {
+        for (final record in records[entry.key] ?? const []) {
+          for (final field in entry.value) {
+            final id = record[field];
+            if (id != null) record[field] = id.toString();
+          }
+        }
+      }
+
+      final provider = ReportProvider(
+        initialDate: DateTime(2026, 12),
+        initialRecords: records,
+      )..setPeriod(ReportPeriod.yearly);
+      addTearDown(provider.dispose);
+
+      expect(provider.dashboard.summary.totalRentals, greaterThan(0));
+      expect(provider.dashboard.summary.totalRevenue, greaterThan(0));
+      expect(provider.dashboard.summary.maintenanceCost, greaterThan(0));
+      expect(
+        provider.dashboard.details,
+        isNotEmpty,
+        reason:
+            'String IDs must still resolve vehicle, rental and invoice joins.',
+      );
+    });
+
     test('builds all four charts with mode-specific period labels', () {
       final provider = _createProvider();
       addTearDown(provider.dispose);
@@ -105,7 +223,7 @@ void main() {
       expect(provider.allCategoriesSelected, isTrue);
     });
 
-    test('clears chart selection on outside tap and source updates', () {
+    test('clears chart selection on outside tap and period changes', () {
       final provider = _createProvider();
       addTearDown(provider.dispose);
 
@@ -115,7 +233,7 @@ void main() {
       expect(provider.activePointIndex, isNull);
 
       provider.toggleTooltip('revenue', 2);
-      provider.fleetProvider.setSearchQuery('Toyota');
+      provider.setPeriod(ReportPeriod.daily);
       expect(provider.activeChartId, isNull);
       expect(provider.activePointIndex, isNull);
     });

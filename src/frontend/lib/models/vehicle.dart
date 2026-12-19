@@ -1,5 +1,14 @@
 enum VehicleStatus { available, rented, maintenance, unavailable }
 
+/// Vehicle categories offered by Fleet and used by Reports filters.
+const List<String> vehicleCategoryOptions = [
+  'Sedan',
+  'Hatchback',
+  'SUV',
+  'MPV',
+  'Pickup',
+];
+
 class VehicleData {
   const VehicleData({
     this.vehicleId,

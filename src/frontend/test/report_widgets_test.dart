@@ -105,6 +105,41 @@ void main() {
     expect(find.text('RM 0.00'), findsNWidgets(3));
   });
 
+  testWidgets('Revenue by category keeps amount and percentage readable', (
+    tester,
+  ) async {
+    const chart = ReportChartData(
+      id: 'revenue-category',
+      title: 'Revenue by category',
+      type: ReportChartType.horizontalBar,
+      labels: ['Sedan', 'Hatchback'],
+      series: [
+        ReportSeries(name: 'Revenue', values: [390, 0]),
+      ],
+      useSelectedHighlight: true,
+      highlightedLabels: {'Sedan', 'Hatchback'},
+    );
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ReportChart(
+            data: chart,
+            activePointIndex: null,
+            onPointTap: _noop,
+          ),
+        ),
+      ),
+    );
+
+    final valueFinder = find.text('RM 390.00 - 100%');
+    expect(valueFinder, findsOneWidget);
+    expect(tester.widget<Text>(valueFinder).maxLines, 2);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'Grouped report chart shows the no-data state when both series are zero',
     (tester) async {

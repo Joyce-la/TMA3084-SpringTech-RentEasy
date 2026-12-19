@@ -415,12 +415,15 @@ class _HorizontalBarList extends StatelessWidget {
                     ),
                   ),
                   SizedBox(
-                    width: 92,
+                    // Category rows include both the full RM amount and its
+                    // share. Reserve enough room so common values such as
+                    // "RM 390.00 - 100%" do not get ellipsized on phones.
+                    width: isCategoryChart ? 132 : 92,
                     child: Text(
                       isCategoryChart && totalValue > 0
                           ? 'RM ${_TooltipValue._formatMoney(values[index])} - ${(values[index] / totalValue * 100).round()}%'
                           : 'RM ${_TooltipValue._formatMoney(values[index])}',
-                      maxLines: 1,
+                      maxLines: isCategoryChart ? 2 : 1,
                       textAlign: TextAlign.right,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
